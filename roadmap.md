@@ -1,0 +1,4 @@
+- [ ] Replace the starter screen with the responsive TrackDesk CRM workspace.
+- [ ] Add reusable mock-data interactions for navigation, lists, forms, search, filters, export, and confirmations.
+- [ ] Apply the TrackDesk design tokens, supplied static photo, and route-specific metadata.
+- [ ] Verify the main CRM flow, run the relevant test, and commit the finished changes.
