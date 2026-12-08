@@ -101,6 +101,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { LogOut, PanelLeftClose, PanelLeftOpen, UserRound, BriefcaseBusiness, ListTodo, BellRing, Megaphone } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import propertyPhoto from "@/assets/trackdesk-property.jpg.asset.json";
 
 type PageKey =
