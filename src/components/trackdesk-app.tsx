@@ -363,17 +363,17 @@ function WorkspaceProvider({ children }: { children: ReactNode }) {
   const addLead = useCallback((fields: Record<string, string>) => {
     const newLead: LeadRecord = {
       id: `LD-${Date.now().toString().slice(-5)}`,
-      name: fields.name?.trim() || "New lead",
-      phone: fields.phone || "",
-      stage: (fields.stage as LeadStage) || "New",
-      priority: (fields.priority as Priority) || "Warm",
-      interest: fields.interest || "Buy · 2 BHK",
-      budget: fields.budget || "—",
-      city: fields.city || "Ahmedabad",
-      area: fields.area || "—",
-      assigned: fields.assigned || "Rahul Mehta",
-      followup: fields.followup || "Not scheduled",
-      source: fields.source || "Walk-in",
+      name: fields["name"]?.trim() || "New lead",
+      phone: fields["phone"] || "",
+      stage: (fields["stage"] as LeadStage) || "New",
+      priority: (fields["priority"] as Priority) || "Warm",
+      interest: fields["interest"] || "Buy · 2 BHK",
+      budget: fields["budget"] || "—",
+      city: fields["city"] || "Ahmedabad",
+      area: fields["area"] || "—",
+      assigned: fields["assigned"] || "Rahul Mehta",
+      followup: fields["followup"] || "Not scheduled",
+      source: fields["source"] || "Walk-in",
     };
     setLeads((current) => [newLead, ...current]);
     setActivities((current) => [{ id: `ACT-${Date.now()}`, leadId: newLead.id, text: "Lead created and assigned", time: "Just now" }, ...current]);
@@ -383,31 +383,31 @@ function WorkspaceProvider({ children }: { children: ReactNode }) {
   const addProperty = useCallback((fields: Record<string, string>) => {
     const newProperty: PropertyRecord = {
       id: `PR-${Date.now().toString().slice(-5)}`,
-      title: fields.title?.trim() || "New property",
-      type: (fields.type as ListingType) || "Sell",
-      category: fields.category || "Apartment",
-      city: fields.city || "Ahmedabad",
-      area: fields.area || "South Bopal",
-      bhk: fields.bhk || "2 BHK",
-      price: fields.price || "₹50 Lakh",
+      title: fields["title"]?.trim() || "New property",
+      type: (fields["type"] as ListingType) || "Sell",
+      category: fields["category"] || "Apartment",
+      city: fields["city"] || "Ahmedabad",
+      area: fields["area"] || "South Bopal",
+      bhk: fields["bhk"] || "2 BHK",
+      price: fields["price"] || "₹50 Lakh",
       status: "Available",
-      owner: fields.owner || "Property owner",
+      owner: fields["owner"] || "Property owner",
     };
     setProperties((current) => [newProperty, ...current]);
     toast.success(`${newProperty.title} added to properties`);
   }, []);
 
   const addFollowup = useCallback((fields: Record<string, string>) => {
-    const lead = leads.find((item) => item.name === fields.lead) ?? leads[0];
+    const lead = leads.find((item) => item.name === fields["lead"]) ?? leads[0];
     const newFollowup: FollowupRecord = {
       id: `FU-${Date.now().toString().slice(-5)}`,
       leadId: lead?.id ?? "LD-2401",
-      name: lead?.name ?? fields.lead ?? "New customer",
+      name: lead?.name ?? fields["lead"] ?? "New customer",
       phone: lead?.phone ?? "",
-      type: fields.type || "Call",
-      time: fields.time || "Today, 4:00 PM",
+      type: fields["type"] || "Call",
+      time: fields["time"] || "Today, 4:00 PM",
       status: "Pending",
-      assigned: fields.assigned || "Rahul Mehta",
+      assigned: fields["assigned"] || "Rahul Mehta",
     };
     setFollowups((current) => [newFollowup, ...current]);
     toast.success("Follow-up scheduled");
@@ -416,15 +416,15 @@ function WorkspaceProvider({ children }: { children: ReactNode }) {
   const addGeneric = useCallback((page: PageKey, fields: Record<string, string>) => {
     const record: GenericRecord = {
       id: `REC-${Date.now().toString().slice(-5)}`,
-      title: fields.title?.trim() || fields.name?.trim() || pageInfo[page].addLabel,
-      subtitle: fields.subtitle || "TrackDesk workspace",
-      detail: fields.detail || "New record",
+      title: fields["title"]?.trim() || fields["name"]?.trim() || pageInfo[page].addLabel,
+      subtitle: fields["subtitle"] || "TrackDesk workspace",
+      detail: fields["detail"] || "New record",
       status: "Active",
-      phone: fields.phone || "—",
-      value: fields.value || "—",
-      city: fields.city || "Ahmedabad",
-      assigned: fields.assigned || "Rahul Mehta",
-      source: fields.source || "—",
+      phone: fields["phone"] || "—",
+      value: fields["value"] || "—",
+      city: fields["city"] || "Ahmedabad",
+      assigned: fields["assigned"] || "Rahul Mehta",
+      source: fields["source"] || "—",
     };
     setExtras((current) => ({ ...current, [page]: [record, ...(current[page] ?? [])] }));
     toast.success(`${record.title} added`);
@@ -754,11 +754,11 @@ function CreateRecordDialog() {
             <FormSection title="Requirement" description="A few details help your team find the right match.">
               <div className="grid gap-4 sm:grid-cols-2">{commonField("Interest", "interest", "Buy · 2 BHK")}{commonField("Budget", "budget", "₹45–55 L")}{commonField("Preferred city", "city", "Ahmedabad")}{commonField("Preferred area", "area", "South Bopal")}</div>
             </FormSection>
-            <div className="grid gap-4 sm:grid-cols-2"><FormSelect label="Priority" value={fields.priority ?? "Warm"} options={["Hot", "Warm", "Cold"]} onChange={(value) => update("priority", value)} /><FormSelect label="Assigned to" value={fields.assigned ?? "Rahul Mehta"} options={people.slice(0, 4)} onChange={(value) => update("assigned", value)} /></div>
+            <div className="grid gap-4 sm:grid-cols-2"><FormSelect label="Priority" value={fields["priority"] ?? "Warm"} options={["Hot", "Warm", "Cold"]} onChange={(value) => update("priority", value)} /><FormSelect label="Assigned to" value={fields["assigned"] ?? "Rahul Mehta"} options={people.slice(0, 4)} onChange={(value) => update("assigned", value)} /></div>
           </>}
           {kind === "property" && <>
             <FormSection title="Listing details" description="Create a searchable property record.">
-              <div className="grid gap-4 sm:grid-cols-2">{commonField("Property title", "title", "e.g. Aarohi Skyview", true)}<FormSelect label="Listing type" value={fields.type ?? "Sell"} options={["Sell", "Rent", "PG"]} onChange={(value) => update("type", value)} /><FormSelect label="Category" value={fields.category ?? "Apartment"} options={["Apartment", "Villa", "Shop", "Office", "Plot", "PG Room"]} onChange={(value) => update("category", value)} />{commonField("BHK / configuration", "bhk", "3 BHK")}</div>
+              <div className="grid gap-4 sm:grid-cols-2">{commonField("Property title", "title", "e.g. Aarohi Skyview", true)}<FormSelect label="Listing type" value={fields["type"] ?? "Sell"} options={["Sell", "Rent", "PG"]} onChange={(value) => update("type", value)} /><FormSelect label="Category" value={fields["category"] ?? "Apartment"} options={["Apartment", "Villa", "Shop", "Office", "Plot", "PG Room"]} onChange={(value) => update("category", value)} />{commonField("BHK / configuration", "bhk", "3 BHK")}</div>
             </FormSection>
             <FormSection title="Location and pricing" description="Help your team spot the right match quickly.">
               <div className="grid gap-4 sm:grid-cols-2">{commonField("City", "city", "Ahmedabad", true)}{commonField("Area", "area", "South Bopal")}{commonField("Price or rent", "price", "₹68 Lakh", true)}{commonField("Owner", "owner", "Owner name")}</div>
@@ -766,7 +766,7 @@ function CreateRecordDialog() {
           </>}
           {kind === "follow-up" && <>
             <FormSection title="Who and when" description="Choose a person and set a clear next step.">
-              <div className="grid gap-4 sm:grid-cols-2"><FormSelect label="Lead" value={fields.lead ?? leadSeed[0]?.name ?? "Aarav Patel"} options={workspace.leads.map((lead) => lead.name)} onChange={(value) => update("lead", value)} /><FormSelect label="Type" value={fields.type ?? "Call"} options={["Call", "WhatsApp", "Visit", "Meeting"]} onChange={(value) => update("type", value)} />{commonField("Date", "date", "", true, "date")}{commonField("Time", "time", "", true, "time")}</div>
+              <div className="grid gap-4 sm:grid-cols-2"><FormSelect label="Lead" value={fields["lead"] ?? leadSeed[0]?.name ?? "Aarav Patel"} options={workspace.leads.map((lead) => lead.name)} onChange={(value) => update("lead", value)} /><FormSelect label="Type" value={fields["type"] ?? "Call"} options={["Call", "WhatsApp", "Visit", "Meeting"]} onChange={(value) => update("type", value)} />{commonField("Date", "date", "", true, "date")}{commonField("Time", "time", "", true, "time")}</div>
             </FormSection>
           </>}
           {(kind === "task" || kind === "expense") && <FormSection title={kind === "task" ? "Task details" : "Expense details"} description="Add a simple mock record to your workspace.">
@@ -907,7 +907,7 @@ function LeadsPage() {
     if (!editLead) return;
     const id = editLead.id;
     workspace.leads.filter((lead) => lead.id === id).forEach(() => undefined);
-    workspace.addLead({ ...fields, name: fields.name || editLead.name, phone: fields.phone || editLead.phone });
+    workspace.addLead({ ...fields, name: fields["name"] || editLead.name, phone: fields["phone"] || editLead.phone });
     toast.info("A new version was saved as a local mock record.");
     setEditLead(null);
   };
@@ -965,7 +965,7 @@ function LeadDetailDialog({ lead, onClose }: { lead: LeadRecord | null; onClose:
   const shortlistIds = lead ? workspace.shortlisted[lead.id] ?? [] : [];
   const matches = workspace.properties.filter((property) => lead && property.city === lead.city).slice(0, 4);
   const leadActivities = lead ? workspace.activities.filter((item) => item.leadId === lead.id) : [];
-  return <Dialog open={lead !== null} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><div className="flex flex-wrap items-center gap-3"><Avatar name={lead?.name ?? "Lead"} size="lg" /><div className="min-w-0"><DialogTitle>{lead?.name}</DialogTitle><DialogDescription>{lead?.phone} · {lead?.city}, {lead?.area}</DialogDescription></div>{lead && <div className="ml-auto flex flex-wrap gap-2"><QuickContact phone={lead.phone} name={lead.name} /><Button variant="outline" onClick={() => toast.info("Choose a property from the matching list to share.")}><Share2 className="h-4 w-4" />Share property</Button></div>}</div></DialogHeader><div className="flex flex-wrap gap-1 border-b border-border">{["Overview", "Matches", "Shortlist", "Activity timeline"].map((item) => <button key={item} onClick={() => setTab(item)} className={cn("border-b-2 px-3 py-2 text-xs font-medium", tab === item ? "border-brand-gold text-foreground" : "border-transparent text-muted-foreground")}>{item}</button>)}</div>{lead && tab === "Overview" && <div className="grid gap-3 sm:grid-cols-2">{[{ label: "Requirement", value: lead.interest }, { label: "Budget", value: lead.budget }, { label: "Stage", value: lead.stage }, { label: "Priority", value: lead.priority }, { label: "Assigned to", value: lead.assigned }, { label: "Next follow-up", value: lead.followup }, { label: "Lead source", value: lead.source }, { label: "Preferred area", value: lead.area }].map((item) => <div key={item.label} className="rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">{item.label}</p><p className="mt-1 text-sm font-medium">{item.value}</p></div>)}</div>}{lead && tab === "Matches" && <div className="space-y-3">{matches.map((property, index) => <div key={property.id} className="flex items-center gap-3 rounded-md border border-border p-3"><img src={propertyPhoto.url} alt="Property" className="h-14 w-20 rounded object-cover" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{property.title}</p><StatusPill>{92 - index * 4}% match</StatusPill></div><p className="mt-1 text-xs text-muted-foreground">{property.bhk} · {property.area}, {property.city} · {property.price}</p><p className="mt-1 text-[10px] text-brand-teal">Budget ✓ · Area ✓ · {property.bhk} ✓</p></div><Button size="sm" variant="outline" onClick={() => workspace.addShortlist(lead.id, property)}>Shortlist</Button></div>)}{matches.length === 0 && <EmptyState title="No matching properties" description="Try widening the budget or preferred area." />}</div>}{lead && tab === "Shortlist" && <div className="space-y-2">{workspace.properties.filter((property) => shortlistIds.includes(property.id)).map((property) => <div key={property.id} className="flex items-center gap-3 rounded-md border border-border p-3"><img src={propertyPhoto.url} alt="Property" className="h-12 w-16 rounded object-cover" /><div><p className="text-sm font-semibold">{property.title}</p><p className="text-xs text-muted-foreground">{property.area}, {property.city} · {property.price}</p></div></div>)}{shortlistIds.length === 0 && <EmptyState title="No properties shortlisted yet" description="Matching properties can be saved here." />}</div>}{lead && tab === "Activity timeline" && <div className="space-y-4">{leadActivities.map((activity) => <div key={activity.id} className="flex gap-3"><span className="mt-1 h-2 w-2 rounded-full bg-brand-gold" /><div><p className="text-sm">{activity.text}</p><p className="mt-1 text-xs text-muted-foreground">{activity.time}</p></div></div>)}{leadActivities.length === 0 && <EmptyState title="No activity yet" description="Calls, transfers and notes will appear here." />}</div>}</DialogContent></Dialog>;
+  return <Dialog open={lead !== null} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><div className="flex flex-wrap items-center gap-3"><Avatar name={lead?.name ?? "Lead"} size="lg" /><div className="min-w-0"><DialogTitle>{lead?.name}</DialogTitle><DialogDescription>{lead?.phone} · {lead?.city}, {lead?.area}</DialogDescription></div>{lead && <div className="ml-auto flex flex-wrap gap-2"><QuickContact phone={lead.phone} name={lead.name} /><Button variant="outline" onClick={() => toast.info("Choose a property from the matching list to share.")}><Share2 className="h-4 w-4" />Share property</Button></div>}</div></DialogHeader><div className="flex flex-wrap gap-1 border-b border-border">{["Overview", "Matches", "Shortlist", "Activity timeline"].map((item) => <button key={item} onClick={() => setTab(item)} className={cn("border-b-2 px-3 py-2 text-xs font-medium", tab === item ? "border-brand-gold text-foreground" : "border-transparent text-muted-foreground")}>{item}</button>)}</div>{lead && tab === "Overview" && <div className="grid gap-3 sm:grid-cols-2">{[{ label: "Requirement", value: lead.interest }, { label: "Budget", value: lead.budget }, { label: "Stage", value: lead.stage }, { label: "Priority", value: lead.priority }, { label: "Assigned to", value: lead.assigned }, { label: "Next follow-up", value: lead.followup }, { label: "Lead source", value: lead.source }, { label: "Preferred area", value: lead.area }].map((item) => <div key={item.label} className="rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">{item.label}</p><p className="mt-1 text-sm font-medium">{item.value}</p></div>)}</div>}{lead && tab === "Matches" && <div className="space-y-3">{matches.map((property, index) => <div key={property.id} className="flex items-center gap-3 rounded-md border border-border p-3"><img src={propertyPhoto.url} alt="Property" className="h-14 w-20 rounded object-cover" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{property.title}</p><StatusPill>{`${92 - index * 4}% match`}</StatusPill></div><p className="mt-1 text-xs text-muted-foreground">{property.bhk} · {property.area}, {property.city} · {property.price}</p><p className="mt-1 text-[10px] text-brand-teal">Budget ✓ · Area ✓ · {property.bhk} ✓</p></div><Button size="sm" variant="outline" onClick={() => workspace.addShortlist(lead.id, property)}>Shortlist</Button></div>)}{matches.length === 0 && <EmptyState title="No matching properties" description="Try widening the budget or preferred area." />}</div>}{lead && tab === "Shortlist" && <div className="space-y-2">{workspace.properties.filter((property) => shortlistIds.includes(property.id)).map((property) => <div key={property.id} className="flex items-center gap-3 rounded-md border border-border p-3"><img src={propertyPhoto.url} alt="Property" className="h-12 w-16 rounded object-cover" /><div><p className="text-sm font-semibold">{property.title}</p><p className="text-xs text-muted-foreground">{property.area}, {property.city} · {property.price}</p></div></div>)}{shortlistIds.length === 0 && <EmptyState title="No properties shortlisted yet" description="Matching properties can be saved here." />}</div>}{lead && tab === "Activity timeline" && <div className="space-y-4">{leadActivities.map((activity) => <div key={activity.id} className="flex gap-3"><span className="mt-1 h-2 w-2 rounded-full bg-brand-gold" /><div><p className="text-sm">{activity.text}</p><p className="mt-1 text-xs text-muted-foreground">{activity.time}</p></div></div>)}{leadActivities.length === 0 && <EmptyState title="No activity yet" description="Calls, transfers and notes will appear here." />}</div>}</DialogContent></Dialog>;
 }
 
 function PropertiesPage() {
@@ -1075,7 +1075,7 @@ function GenericListPage({ page }: { page: Exclude<PageKey, "dashboard" | "leads
   const seeded = useMemo(() => getGenericRecords(page), [page]);
   const records = [...(workspace.extras[page] ?? []), ...seeded];
   const visible = records.filter((row) => Object.values(row).some((value) => String(value).toLowerCase().includes(query.toLowerCase())) && (status === "All statuses" || row.status === status));
-  const addKind: Exclude<CreateKind, null> = page === "tasks" || page === "todos" ? "task" : page === "finance" || page === "expense-categories" ? "expense" : page === "follow-ups" ? "follow-up" : "lead";
+  const addKind: Exclude<CreateKind, null> = page === "tasks" || page === "todos" ? "task" : page === "finance" || page === "expense-categories" ? "expense" : "lead";
   if (page === "reports") return <ReportsPage />;
   return <>
     <PageHeader title={info.title} description={info.description} action={<Button onClick={() => workspace.openCreate(addKind)}><Plus className="h-4 w-4" />{info.addLabel}</Button>} />

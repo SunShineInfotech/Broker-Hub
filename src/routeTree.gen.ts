@@ -10,33 +10,297 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AttendanceRouteImport } from './routes/attendance'
+import { Route as BuildersRouteImport } from './routes/builders'
+import { Route as CustomersRouteImport } from './routes/customers'
+import { Route as EmployeesRouteImport } from './routes/employees'
+import { Route as ExpenseCategoriesRouteImport } from './routes/expense-categories'
+import { Route as FinanceRouteImport } from './routes/finance'
+import { Route as FollowUpsRouteImport } from './routes/follow-ups'
+import { Route as LandsRouteImport } from './routes/lands'
+import { Route as LeadsRouteImport } from './routes/leads'
+import { Route as LocationsRouteImport } from './routes/locations'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as NoticesRouteImport } from './routes/notices'
+import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as PropertiesRouteImport } from './routes/properties'
+import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as TasksRouteImport } from './routes/tasks'
+import { Route as TodosRouteImport } from './routes/todos'
+import { Route as UnitsRouteImport } from './routes/units'
+import { Route as WalkInsRouteImport } from './routes/walk-ins'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AttendanceRoute = AttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuildersRoute = BuildersRouteImport.update({
+  id: '/builders',
+  path: '/builders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomersRoute = CustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployeesRoute = EmployeesRouteImport.update({
+  id: '/employees',
+  path: '/employees',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExpenseCategoriesRoute = ExpenseCategoriesRouteImport.update({
+  id: '/expense-categories',
+  path: '/expense-categories',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinanceRoute = FinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FollowUpsRoute = FollowUpsRouteImport.update({
+  id: '/follow-ups',
+  path: '/follow-ups',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LandsRoute = LandsRouteImport.update({
+  id: '/lands',
+  path: '/lands',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeadsRoute = LeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocationsRoute = LocationsRouteImport.update({
+  id: '/locations',
+  path: '/locations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoticesRoute = NoticesRouteImport.update({
+  id: '/notices',
+  path: '/notices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsRoute = ProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PropertiesRoute = PropertiesRouteImport.update({
+  id: '/properties',
+  path: '/properties',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TasksRoute = TasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TodosRoute = TodosRouteImport.update({
+  id: '/todos',
+  path: '/todos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnitsRoute = UnitsRouteImport.update({
+  id: '/units',
+  path: '/units',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WalkInsRoute = WalkInsRouteImport.update({
+  id: '/walk-ins',
+  path: '/walk-ins',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/attendance': typeof AttendanceRoute
+  '/builders': typeof BuildersRoute
+  '/customers': typeof CustomersRoute
+  '/employees': typeof EmployeesRoute
+  '/expense-categories': typeof ExpenseCategoriesRoute
+  '/finance': typeof FinanceRoute
+  '/follow-ups': typeof FollowUpsRoute
+  '/lands': typeof LandsRoute
+  '/leads': typeof LeadsRoute
+  '/locations': typeof LocationsRoute
+  '/login': typeof LoginRoute
+  '/notices': typeof NoticesRoute
+  '/notifications': typeof NotificationsRoute
+  '/projects': typeof ProjectsRoute
+  '/properties': typeof PropertiesRoute
+  '/reports': typeof ReportsRoute
+  '/tasks': typeof TasksRoute
+  '/todos': typeof TodosRoute
+  '/units': typeof UnitsRoute
+  '/walk-ins': typeof WalkInsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/attendance': typeof AttendanceRoute
+  '/builders': typeof BuildersRoute
+  '/customers': typeof CustomersRoute
+  '/employees': typeof EmployeesRoute
+  '/expense-categories': typeof ExpenseCategoriesRoute
+  '/finance': typeof FinanceRoute
+  '/follow-ups': typeof FollowUpsRoute
+  '/lands': typeof LandsRoute
+  '/leads': typeof LeadsRoute
+  '/locations': typeof LocationsRoute
+  '/login': typeof LoginRoute
+  '/notices': typeof NoticesRoute
+  '/notifications': typeof NotificationsRoute
+  '/projects': typeof ProjectsRoute
+  '/properties': typeof PropertiesRoute
+  '/reports': typeof ReportsRoute
+  '/tasks': typeof TasksRoute
+  '/todos': typeof TodosRoute
+  '/units': typeof UnitsRoute
+  '/walk-ins': typeof WalkInsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/attendance': typeof AttendanceRoute
+  '/builders': typeof BuildersRoute
+  '/customers': typeof CustomersRoute
+  '/employees': typeof EmployeesRoute
+  '/expense-categories': typeof ExpenseCategoriesRoute
+  '/finance': typeof FinanceRoute
+  '/follow-ups': typeof FollowUpsRoute
+  '/lands': typeof LandsRoute
+  '/leads': typeof LeadsRoute
+  '/locations': typeof LocationsRoute
+  '/login': typeof LoginRoute
+  '/notices': typeof NoticesRoute
+  '/notifications': typeof NotificationsRoute
+  '/projects': typeof ProjectsRoute
+  '/properties': typeof PropertiesRoute
+  '/reports': typeof ReportsRoute
+  '/tasks': typeof TasksRoute
+  '/todos': typeof TodosRoute
+  '/units': typeof UnitsRoute
+  '/walk-ins': typeof WalkInsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/attendance'
+    | '/builders'
+    | '/customers'
+    | '/employees'
+    | '/expense-categories'
+    | '/finance'
+    | '/follow-ups'
+    | '/lands'
+    | '/leads'
+    | '/locations'
+    | '/login'
+    | '/notices'
+    | '/notifications'
+    | '/projects'
+    | '/properties'
+    | '/reports'
+    | '/tasks'
+    | '/todos'
+    | '/units'
+    | '/walk-ins'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/attendance'
+    | '/builders'
+    | '/customers'
+    | '/employees'
+    | '/expense-categories'
+    | '/finance'
+    | '/follow-ups'
+    | '/lands'
+    | '/leads'
+    | '/locations'
+    | '/login'
+    | '/notices'
+    | '/notifications'
+    | '/projects'
+    | '/properties'
+    | '/reports'
+    | '/tasks'
+    | '/todos'
+    | '/units'
+    | '/walk-ins'
+  id:
+    | '__root__'
+    | '/'
+    | '/attendance'
+    | '/builders'
+    | '/customers'
+    | '/employees'
+    | '/expense-categories'
+    | '/finance'
+    | '/follow-ups'
+    | '/lands'
+    | '/leads'
+    | '/locations'
+    | '/login'
+    | '/notices'
+    | '/notifications'
+    | '/projects'
+    | '/properties'
+    | '/reports'
+    | '/tasks'
+    | '/todos'
+    | '/units'
+    | '/walk-ins'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AttendanceRoute: typeof AttendanceRoute
+  BuildersRoute: typeof BuildersRoute
+  CustomersRoute: typeof CustomersRoute
+  EmployeesRoute: typeof EmployeesRoute
+  ExpenseCategoriesRoute: typeof ExpenseCategoriesRoute
+  FinanceRoute: typeof FinanceRoute
+  FollowUpsRoute: typeof FollowUpsRoute
+  LandsRoute: typeof LandsRoute
+  LeadsRoute: typeof LeadsRoute
+  LocationsRoute: typeof LocationsRoute
+  LoginRoute: typeof LoginRoute
+  NoticesRoute: typeof NoticesRoute
+  NotificationsRoute: typeof NotificationsRoute
+  ProjectsRoute: typeof ProjectsRoute
+  PropertiesRoute: typeof PropertiesRoute
+  ReportsRoute: typeof ReportsRoute
+  TasksRoute: typeof TasksRoute
+  TodosRoute: typeof TodosRoute
+  UnitsRoute: typeof UnitsRoute
+  WalkInsRoute: typeof WalkInsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +312,171 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/attendance': {
+      id: '/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof AttendanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/builders': {
+      id: '/builders'
+      path: '/builders'
+      fullPath: '/builders'
+      preLoaderRoute: typeof BuildersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/customers': {
+      id: '/customers'
+      path: '/customers'
+      fullPath: '/customers'
+      preLoaderRoute: typeof CustomersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employees': {
+      id: '/employees'
+      path: '/employees'
+      fullPath: '/employees'
+      preLoaderRoute: typeof EmployeesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/expense-categories': {
+      id: '/expense-categories'
+      path: '/expense-categories'
+      fullPath: '/expense-categories'
+      preLoaderRoute: typeof ExpenseCategoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finance': {
+      id: '/finance'
+      path: '/finance'
+      fullPath: '/finance'
+      preLoaderRoute: typeof FinanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/follow-ups': {
+      id: '/follow-ups'
+      path: '/follow-ups'
+      fullPath: '/follow-ups'
+      preLoaderRoute: typeof FollowUpsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lands': {
+      id: '/lands'
+      path: '/lands'
+      fullPath: '/lands'
+      preLoaderRoute: typeof LandsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/leads': {
+      id: '/leads'
+      path: '/leads'
+      fullPath: '/leads'
+      preLoaderRoute: typeof LeadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/locations': {
+      id: '/locations'
+      path: '/locations'
+      fullPath: '/locations'
+      preLoaderRoute: typeof LocationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notices': {
+      id: '/notices'
+      path: '/notices'
+      fullPath: '/notices'
+      preLoaderRoute: typeof NoticesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects': {
+      id: '/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/properties': {
+      id: '/properties'
+      path: '/properties'
+      fullPath: '/properties'
+      preLoaderRoute: typeof PropertiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tasks': {
+      id: '/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof TasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/todos': {
+      id: '/todos'
+      path: '/todos'
+      fullPath: '/todos'
+      preLoaderRoute: typeof TodosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/units': {
+      id: '/units'
+      path: '/units'
+      fullPath: '/units'
+      preLoaderRoute: typeof UnitsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/walk-ins': {
+      id: '/walk-ins'
+      path: '/walk-ins'
+      fullPath: '/walk-ins'
+      preLoaderRoute: typeof WalkInsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AttendanceRoute: AttendanceRoute,
+  BuildersRoute: BuildersRoute,
+  CustomersRoute: CustomersRoute,
+  EmployeesRoute: EmployeesRoute,
+  ExpenseCategoriesRoute: ExpenseCategoriesRoute,
+  FinanceRoute: FinanceRoute,
+  FollowUpsRoute: FollowUpsRoute,
+  LandsRoute: LandsRoute,
+  LeadsRoute: LeadsRoute,
+  LocationsRoute: LocationsRoute,
+  LoginRoute: LoginRoute,
+  NoticesRoute: NoticesRoute,
+  NotificationsRoute: NotificationsRoute,
+  ProjectsRoute: ProjectsRoute,
+  PropertiesRoute: PropertiesRoute,
+  ReportsRoute: ReportsRoute,
+  TasksRoute: TasksRoute,
+  TodosRoute: TodosRoute,
+  UnitsRoute: UnitsRoute,
+  WalkInsRoute: WalkInsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
