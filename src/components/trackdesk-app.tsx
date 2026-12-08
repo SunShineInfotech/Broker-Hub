@@ -100,6 +100,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { LogOut, PanelLeftClose, PanelLeftOpen, UserRound, BriefcaseBusiness, ListTodo, BellRing, Megaphone } from "lucide-react";
 import propertyPhoto from "@/assets/trackdesk-property.jpg.asset.json";
 
 type PageKey =
@@ -127,24 +128,39 @@ type PageKey =
 type RoutePath =
   | "/"
   | "/leads"
+  | "/my-leads"
   | "/properties"
   | "/follow-ups"
+  | "/my-follow-ups"
+  | "/todays-follow-ups"
   | "/customers"
   | "/employees"
   | "/builders"
   | "/projects"
+  | "/wings"
   | "/units"
   | "/walk-ins"
   | "/lands"
   | "/finance"
-  | "/attendance"
-  | "/locations"
+  | "/expenses"
   | "/expense-categories"
+  | "/attendance"
+  | "/my-attendance"
+  | "/todays-attendance"
+  | "/locations"
+  | "/cities"
+  | "/areas"
   | "/reports"
+  | "/finance-report"
+  | "/employee-report"
   | "/notifications"
   | "/notices"
   | "/tasks"
+  | "/my-tasks"
   | "/todos"
+  | "/my-todos"
+  | "/profile"
+  | "/more"
   | "/login";
 
 type LeadStage = "New" | "Contacted" | "Site Visit" | "Negotiation" | "Booked" | "Lost";
@@ -277,38 +293,137 @@ const pageInfo: Record<PageKey, { title: string; description: string; addLabel: 
   todos: { title: "To-dos", description: "Your personal next steps, all in one place.", addLabel: "Add to-do", columns: [{ label: "To-do", key: "title" }, { label: "Due", key: "detail" }, { label: "Status", key: "status" }] },
 };
 
-const navGroups: { label: string; items: { label: string; to: RoutePath; page: PageKey; icon: LucideIcon }[] }[] = [
-  { label: "Workspace", items: [
-    { label: "Dashboard", to: "/", page: "dashboard", icon: LayoutDashboard },
-    { label: "Leads", to: "/leads", page: "leads", icon: Users },
-    { label: "Follow-ups", to: "/follow-ups", page: "follow-ups", icon: CalendarDays },
-    { label: "Properties", to: "/properties", page: "properties", icon: Home },
-  ] },
-  { label: "Portfolio", items: [
+type NavLeaf = { label: string; to: RoutePath; page: PageKey; icon: LucideIcon };
+type NavEntry = { label: string; icon: LucideIcon; to?: RoutePath; page?: PageKey; badge?: string; children?: NavLeaf[] };
+
+const navTree: NavEntry[] = [
+  { label: "Dashboard", to: "/", page: "dashboard", icon: LayoutDashboard },
+  { label: "Builders", icon: Building2, children: [
     { label: "Builders", to: "/builders", page: "builders", icon: Building2 },
-    { label: "Sites & projects", to: "/projects", page: "projects", icon: Landmark },
-    { label: "House numbers", to: "/units", page: "units", icon: Home },
-    { label: "Lands", to: "/lands", page: "lands", icon: MapPin },
+    { label: "Sites", to: "/projects", page: "projects", icon: Landmark },
+    { label: "Wings", to: "/wings", page: "units", icon: Building2 },
+    { label: "House Numbers", to: "/units", page: "units", icon: Home },
+    { label: "Walking Customer List", to: "/walk-ins", page: "walk-ins", icon: Activity },
   ] },
-  { label: "People", items: [
-    { label: "Customers", to: "/customers", page: "customers", icon: Users },
-    { label: "Employees", to: "/employees", page: "employees", icon: Users },
-    { label: "Walking customers", to: "/walk-ins", page: "walk-ins", icon: Activity },
+  { label: "Broker Employee", to: "/employees", page: "employees", icon: BriefcaseBusiness },
+  { label: "Customers", to: "/customers", page: "customers", icon: Users },
+  { label: "Leads", icon: Users, badge: "12", children: [
+    { label: "My Leads", to: "/my-leads", page: "leads", icon: Users },
+    { label: "All Leads", to: "/leads", page: "leads", icon: Users },
   ] },
-  { label: "Operations", items: [
-    { label: "Finance", to: "/finance", page: "finance", icon: Wallet },
-    { label: "Attendance", to: "/attendance", page: "attendance", icon: ClipboardCheck },
-    { label: "Locations", to: "/locations", page: "locations", icon: MapPin },
-    { label: "Expense categories", to: "/expense-categories", page: "expense-categories", icon: CircleDollarSign },
-    { label: "Reports", to: "/reports", page: "reports", icon: BarChart3 },
-    { label: "Tasks", to: "/tasks", page: "tasks", icon: CheckCircle2 },
-    { label: "To-dos", to: "/todos", page: "todos", icon: Check },
-    { label: "Notices", to: "/notices", page: "notices", icon: Bell },
-    { label: "Notifications", to: "/notifications", page: "notifications", icon: Bell },
+  { label: "Follow-up", icon: CalendarDays, children: [
+    { label: "My Follow-up", to: "/my-follow-ups", page: "follow-ups", icon: CalendarDays },
+    { label: "All Follow-up", to: "/follow-ups", page: "follow-ups", icon: CalendarDays },
+    { label: "Today's Follow-up", to: "/todays-follow-ups", page: "follow-ups", icon: Clock3 },
+  ] },
+  { label: "Properties", to: "/properties", page: "properties", icon: Home },
+  { label: "Lands", to: "/lands", page: "lands", icon: MapPin },
+  { label: "Finance", icon: Wallet, children: [
+    { label: "Expense Category", to: "/expense-categories", page: "expense-categories", icon: CircleDollarSign },
+    { label: "Income", to: "/finance", page: "finance", icon: ArrowUpRight },
+    { label: "Expense", to: "/expenses", page: "finance", icon: ArrowDownRight },
+  ] },
+  { label: "Attendance", icon: ClipboardCheck, children: [
+    { label: "My Attendance", to: "/my-attendance", page: "attendance", icon: ClipboardCheck },
+    { label: "All Attendance", to: "/attendance", page: "attendance", icon: ClipboardCheck },
+    { label: "Today's Attendance", to: "/todays-attendance", page: "attendance", icon: Clock3 },
+  ] },
+  { label: "Locations", icon: MapPin, children: [
+    { label: "State", to: "/locations", page: "locations", icon: MapPin },
+    { label: "City", to: "/cities", page: "locations", icon: MapPin },
+    { label: "Area", to: "/areas", page: "locations", icon: MapPin },
+  ] },
+  { label: "Reports", icon: BarChart3, children: [
+    { label: "Attendance Report", to: "/reports", page: "reports", icon: BarChart3 },
+    { label: "Finance Report", to: "/finance-report", page: "reports", icon: BarChart3 },
+    { label: "Employee Report", to: "/employee-report", page: "reports", icon: BarChart3 },
+  ] },
+  { label: "Notifications", to: "/notifications", page: "notifications", icon: BellRing, badge: "5" },
+  { label: "Notice", to: "/notices", page: "notices", icon: Megaphone },
+  { label: "Task", icon: CheckCircle2, children: [
+    { label: "My Task", to: "/my-tasks", page: "tasks", icon: CheckCircle2 },
+    { label: "All Task", to: "/tasks", page: "tasks", icon: CheckCircle2 },
+  ] },
+  { label: "Todo", icon: ListTodo, children: [
+    { label: "My Todo", to: "/my-todos", page: "todos", icon: Check },
+    { label: "All Todo", to: "/todos", page: "todos", icon: Check },
+  ] },
+  { label: "Profile", to: "/profile", page: "dashboard", icon: UserRound },
+];
+
+const navItems: NavLeaf[] = navTree.flatMap((entry) => entry.children ?? (entry.to && entry.page ? [{ label: entry.label, to: entry.to, page: entry.page, icon: entry.icon }] : []));
+
+const moreSections: { title: string; items: { label: string; to: RoutePath; icon: LucideIcon; count?: string }[] }[] = [
+  { title: "Builders", items: [
+    { label: "Builders", to: "/builders", icon: Building2, count: "8" },
+    { label: "Sites", to: "/projects", icon: Landmark, count: "14" },
+    { label: "Wings", to: "/wings", icon: Building2 },
+    { label: "House Numbers", to: "/units", icon: Home, count: "126" },
+    { label: "Walking Customers", to: "/walk-ins", icon: Activity },
+  ] },
+  { title: "People", items: [
+    { label: "Broker Employee", to: "/employees", icon: BriefcaseBusiness },
+    { label: "Customers", to: "/customers", icon: Users },
+  ] },
+  { title: "Follow-ups", items: [
+    { label: "My Follow-up", to: "/my-follow-ups", icon: CalendarDays },
+    { label: "All Follow-up", to: "/follow-ups", icon: CalendarDays },
+    { label: "Today's Follow-up", to: "/todays-follow-ups", icon: Clock3, count: "6" },
+  ] },
+  { title: "Lands", items: [{ label: "Lands", to: "/lands", icon: MapPin }] },
+  { title: "Finance", items: [
+    { label: "Expense Category", to: "/expense-categories", icon: CircleDollarSign },
+    { label: "Income", to: "/finance", icon: ArrowUpRight },
+    { label: "Expense", to: "/expenses", icon: ArrowDownRight },
+  ] },
+  { title: "Attendance", items: [
+    { label: "My Attendance", to: "/my-attendance", icon: ClipboardCheck },
+    { label: "All Attendance", to: "/attendance", icon: ClipboardCheck },
+    { label: "Today's Attendance", to: "/todays-attendance", icon: Clock3 },
+  ] },
+  { title: "Locations", items: [
+    { label: "State", to: "/locations", icon: MapPin },
+    { label: "City", to: "/cities", icon: MapPin },
+    { label: "Area", to: "/areas", icon: MapPin },
+  ] },
+  { title: "Reports", items: [
+    { label: "Attendance Report", to: "/reports", icon: BarChart3 },
+    { label: "Finance Report", to: "/finance-report", icon: BarChart3 },
+    { label: "Employee Report", to: "/employee-report", icon: BarChart3 },
+  ] },
+  { title: "Notices & Notifications", items: [
+    { label: "Notices", to: "/notices", icon: Megaphone },
+    { label: "Notifications", to: "/notifications", icon: BellRing, count: "5" },
+  ] },
+  { title: "Tasks", items: [
+    { label: "My Task", to: "/my-tasks", icon: CheckCircle2 },
+    { label: "All Task", to: "/tasks", icon: CheckCircle2 },
+  ] },
+  { title: "Todo", items: [
+    { label: "My Todo", to: "/my-todos", icon: Check },
+    { label: "All Todo", to: "/todos", icon: Check },
   ] },
 ];
 
-const navItems = navGroups.flatMap((group) => group.items);
+const mainTabs: RoutePath[] = ["/", "/properties", "/leads", "/more"];
+
+type ChromeValue = { dark: boolean; setDark: (value: boolean) => void; requestLogout: () => void };
+const ChromeContext = createContext<ChromeValue | null>(null);
+function useChrome() {
+  const value = useContext(ChromeContext);
+  if (!value) throw new Error("TrackDesk chrome context is missing");
+  return value;
+}
+
+type ViewValue = { title: string; description?: string };
+const ViewContext = createContext<ViewValue | null>(null);
+
+function breadcrumbFor(path: string) {
+  for (const entry of navTree) {
+    if (entry.children?.some((child) => child.to === path)) return entry.label;
+  }
+  return null;
+}
 
 export function trackDeskMeta(title: string, description: string) {
   return [
@@ -482,7 +597,7 @@ function StatusPill({ children }: { children: string }) {
 function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
   const initials = name.split(" ").map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase();
   const dimensions = size === "lg" ? "h-12 w-12 text-sm" : size === "sm" ? "h-8 w-8 text-[11px]" : "h-10 w-10 text-xs";
-  return <div aria-label={name} className={cn("grid shrink-0 place-items-center rounded-full bg-brand-gold/15 font-semibold text-brand-navy", dimensions)}>{initials}</div>;
+  return <div aria-label={name} className={cn("grid shrink-0 place-items-center rounded-full bg-brand-amber/15 font-semibold text-primary", dimensions)}>{initials}</div>;
 }
 
 function QuickContact({ phone, name, compact = false }: { phone: string; name: string; compact?: boolean }) {
@@ -509,12 +624,16 @@ function WhatsAppIcon() {
 }
 
 function PageHeader({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+  const view = useContext(ViewContext);
+  const { pathname } = useRouterState({ select: (router) => router.location });
+  const group = breadcrumbFor(pathname);
+  const heading = view?.title ?? title;
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-brand-teal"><span className="h-px w-5 bg-brand-gold" />TrackDesk workspace</p>
-        <h1 className="text-2xl font-semibold text-foreground sm:text-3xl">{title}</h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">{description}</p>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground"><Link to="/" className="hover:text-foreground">Home</Link>{group && <><ChevronRight className="h-3 w-3" /><span>{group}</span></>}{pathname !== "/" && <><ChevronRight className="h-3 w-3" /><span className="text-foreground">{heading}</span></>}</nav>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{heading}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{view?.description ?? description}</p>
       </div>
       {action}
     </div>
@@ -527,13 +646,13 @@ function SectionTitle({ title, action }: { title: string; action?: ReactNode }) 
 
 function KpiCard({ label, value, change, icon: Icon, tone = "navy" }: { label: string; value: string; change: string; icon: LucideIcon; tone?: "navy" | "gold" | "teal" | "blue" }) {
   const tones = {
-    navy: "bg-brand-navy/8 text-brand-navy",
-    gold: "bg-brand-gold/15 text-brand-gold",
+    navy: "bg-primary-soft text-primary",
+    gold: "bg-brand-amber/15 text-brand-warning",
     teal: "bg-brand-teal/10 text-brand-teal",
     blue: "bg-brand-info/10 text-brand-info",
   };
   return (
-    <div className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex items-start justify-between gap-2"><p className="text-sm font-medium text-muted-foreground">{label}</p><span className={cn("grid h-9 w-9 place-items-center rounded-md", tones[tone])}><Icon className="h-4 w-4" /></span></div>
       <div className="mt-4 flex items-end justify-between gap-2"><p className="text-2xl font-semibold text-foreground">{value}</p><span className="flex items-center gap-1 text-xs font-medium text-brand-teal"><ArrowUpRight className="h-3.5 w-3.5" />{change}</span></div>
     </div>
@@ -549,9 +668,11 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const currentItem = navItems.find((item) => item.to === currentPath);
-  const currentTitle = currentItem?.label ?? "TrackDesk";
+  const currentTitle = currentPath === "/more" ? "More" : currentPath === "/profile" ? "Profile" : currentItem?.label ?? "TrackDesk";
+  const isMainTab = mainTabs.includes(currentPath);
+  const [addOpen, setAddOpen] = useState(false);
+  useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -581,50 +702,14 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className={cn("min-h-screen bg-background text-foreground", dark && "dark")}>
+    <ChromeContext.Provider value={{ dark, setDark, requestLogout }}><div className="min-h-screen bg-background text-foreground">
       <div className="flex min-h-screen">
-        <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col bg-brand-navy text-primary-foreground transition-[width] duration-200 lg:flex", collapsed ? "w-[76px]" : "w-[258px]")}>
-          <div className={cn("flex h-[76px] items-center border-b border-primary-foreground/10 px-5", collapsed && "justify-center px-2")}>
-            <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="TrackDesk dashboard">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-gold text-brand-navy"><Building2 className="h-5 w-5" /></span>
-              {!collapsed && <span className="min-w-0"><span className="block text-base font-semibold tracking-wide">TrackDesk</span><span className="block text-[11px] text-primary-foreground/65">Property operations</span></span>}
-            </Link>
-          </div>
-          <nav className="flex-1 overflow-y-auto px-3 py-5" aria-label="Main navigation">
-            {navGroups.map((group) => (
-              <div key={group.label} className="mb-5">
-                {!collapsed && <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-primary-foreground/45">{group.label}</p>}
-                <div className="space-y-1">
-                  {group.items.map((item) => {
-                    const active = currentPath === item.to;
-                    return (
-                      <Link key={item.to} to={item.to} title={collapsed ? item.label : undefined} aria-current={active ? "page" : undefined} className={cn("group relative flex h-10 items-center gap-3 rounded-md px-3 text-[13px] transition-colors hover:bg-primary-foreground/10", active ? "bg-primary-foreground/10 font-semibold text-primary-foreground" : "text-primary-foreground/75", collapsed && "justify-center px-2")}>
-                        {active && <span className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-brand-gold" />}
-                        <item.icon className={cn("h-4 w-4 shrink-0", active && "text-brand-gold")} />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
-                        {!collapsed && item.page === "leads" && <span className="ml-auto rounded-full bg-brand-gold/20 px-2 py-0.5 text-[10px] text-brand-gold">12</span>}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </nav>
-          <div className="border-t border-primary-foreground/10 p-3">
-            <div className={cn("flex items-center gap-3 rounded-md bg-primary-foreground/5 p-3", collapsed && "justify-center p-2")}>
-              <Avatar name="Rahul Mehta" size="sm" />
-              {!collapsed && <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">Rahul Mehta</p><p className="mt-0.5 truncate text-[10px] text-primary-foreground/55">Sales manager</p></div>}
-              {!collapsed && <Button variant="ghost" size="icon" className="h-8 w-8 text-primary-foreground/70 hover:text-primary-foreground" aria-label="Profile settings" onClick={() => toast.info("Profile settings are ready for your workspace.")}><Settings2 className="h-4 w-4" /></Button>}
-            </div>
-            <p className={cn("mt-3 px-2 text-[10px] text-primary-foreground/45", collapsed && "text-center")}>{collapsed ? "1.0" : "Managed by your workspace · v1.0.0"}</p>
-          </div>
-        </aside>
+        <DesktopSidebar collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} currentPath={currentPath} onLogout={requestLogout} />
 
-        <div className={cn("flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-200", collapsed ? "lg:ml-[76px]" : "lg:ml-[258px]")}>
-          <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <div className={cn("flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-200", collapsed ? "lg:ml-[72px]" : "lg:ml-[256px]")}>
+          <header className="sticky top-0 z-20 flex h-[64px] items-center justify-between border-b border-border bg-card px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
-              <Button variant="ghost" size="icon" className="hidden h-9 w-9 lg:inline-flex" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand navigation" : "Collapse navigation"}><Menu className="h-4 w-4" /></Button>
-              <div className="flex min-w-0 items-center gap-2 lg:hidden"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-brand-navy text-primary-foreground"><Building2 className="h-4 w-4" /></span><span className="truncate text-sm font-semibold">{currentTitle}</span></div>
+              <div className="flex min-w-0 items-center gap-2 lg:hidden">{isMainTab ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"><Building2 className="h-4 w-4" /></span> : <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => void navigate({ to: "/more" })} aria-label="Back"><ChevronLeft className="h-5 w-5" /></Button>}<span className="truncate text-sm font-semibold">{currentTitle}</span></div>
               <button onClick={() => setSearchOpen(true)} className="hidden h-10 min-w-[250px] items-center gap-2 rounded-md border border-border bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted md:flex lg:min-w-[320px]" aria-label="Search anything">
                 <Search className="h-4 w-4" /><span className="flex-1 text-left">Search anything…</span><kbd className="rounded border border-border bg-background px-1.5 py-0.5 text-[10px]">⌘ K</kbd>
               </button>
@@ -632,12 +717,12 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
             </div>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setDark((value) => !value)} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}>{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
-              <Button variant="ghost" size="icon" className="relative h-9 w-9" onClick={() => void navigate({ to: "/notifications" })} aria-label="Notifications"><Bell className="h-4 w-4" /><span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-brand-gold ring-2 ring-background" /></Button>
+              <Button variant="ghost" size="icon" className="relative h-9 w-9" onClick={() => void navigate({ to: "/notifications" })} aria-label="Notifications"><Bell className="h-4 w-4" /><span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-brand-amber ring-2 ring-background" /></Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild><Button variant="ghost" className="h-10 gap-2 px-1.5 sm:px-2" aria-label="Open profile menu"><Avatar name="Rahul Mehta" size="sm" /><span className="hidden text-left sm:block"><span className="block text-xs font-semibold">Rahul Mehta</span><span className="block text-[10px] text-muted-foreground">Sales manager</span></span><ChevronDown className="hidden h-3.5 w-3.5 text-muted-foreground sm:block" /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
                   <DropdownMenuLabel>Rahul Mehta</DropdownMenuLabel><DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => toast.info("Profile settings are ready for your workspace.")}>Profile settings</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void navigate({ to: "/profile" })}>View profile</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setDark((value) => !value)}>{dark ? "Switch to light mode" : "Switch to dark mode"}</DropdownMenuItem>
                   <DropdownMenuSeparator /><DropdownMenuItem onSelect={requestLogout} className="text-destructive">Log out</DropdownMenuItem>
                 </DropdownMenuContent>
@@ -646,25 +731,25 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
           </header>
 
           <main className="flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-8 lg:pt-8">{children}</main>
-          <footer className="hidden items-center justify-between border-t border-border px-8 py-3 text-[11px] text-muted-foreground lg:flex"><span>TrackDesk · Managed by your workspace</span><span>Version 1.0.0</span></footer>
+          <footer className="hidden items-center justify-between border-t border-border px-8 py-3 text-[11px] text-muted-foreground lg:flex"><span>Managed by SunShine Infotech</span><span>Version 1.0.0</span></footer>
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 grid h-[68px] grid-cols-5 border-t border-border bg-background/95 px-2 backdrop-blur-md lg:hidden">
-        <MobileNav to="/" label="Home" icon={Home} active={currentPath === "/"} />
+      <div className="fixed inset-x-0 bottom-0 z-30 grid h-[68px] grid-cols-5 border-t border-border bg-card px-2 lg:hidden">
+        <MobileNav to="/" label="Home" icon={Home} active={currentPath === "/"} badge="6" />
         <MobileNav to="/properties" label="Properties" icon={Building2} active={currentPath === "/properties"} />
-        <div className="flex items-center justify-center"><Button size="icon" className="-mt-5 h-14 w-14 rounded-full border-4 border-background bg-brand-navy text-primary-foreground shadow-lg ring-2 ring-brand-gold hover:bg-brand-navy-hover" onClick={() => workspace.openCreate("lead")} aria-label="Add a record"><Plus className="h-6 w-6" /></Button></div>
-        <MobileNav to="/leads" label="Leads" icon={Users} active={currentPath === "/leads"} badge="12" />
-        <Button variant="ghost" className="flex h-full flex-col gap-1 rounded-none px-0 text-muted-foreground hover:bg-transparent hover:text-foreground" onClick={() => setMoreOpen(true)} aria-label="More pages"><MoreHorizontal className="h-5 w-5" /><span className="text-[10px]">More</span></Button>
+        <div className="flex items-center justify-center"><Button size="icon" className="-mt-5 h-14 w-14 rounded-full border-4 border-card bg-primary text-primary-foreground shadow-lg ring-2 ring-brand-amber hover:bg-primary-hover" onClick={() => setAddOpen(true)} aria-label="Add a record"><Plus className="h-6 w-6" /></Button></div>
+        <MobileNav to="/leads" label="Leads" icon={Users} active={currentPath === "/leads" || currentPath === "/my-leads"} badge="12" />
+        <MobileNav to="/more" label="More" icon={MoreHorizontal} active={!isMainTab || currentPath === "/more"} />
       </div>
 
-      <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
-        <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-md">
-          <DialogHeader><DialogTitle>More pages</DialogTitle><DialogDescription>People, operations and workspace tools.</DialogDescription></DialogHeader>
-          <div className="space-y-1">
-            {navGroups.slice(1).flatMap((group) => group.items).map((item) => <Link key={item.to} to={item.to} onClick={() => setMoreOpen(false)} className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm hover:bg-muted"><item.icon className="h-4 w-4 text-brand-teal" />{item.label}<ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" /></Link>)}
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader><DialogTitle>What would you like to add?</DialogTitle><DialogDescription>Choose a record to create.</DialogDescription></DialogHeader>
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="outline" className="h-24 flex-col gap-2 rounded-xl" onClick={() => { setAddOpen(false); workspace.openCreate("lead"); }}><Users className="h-5 w-5 text-primary" />Lead</Button>
+            <Button variant="outline" className="h-24 flex-col gap-2 rounded-xl" onClick={() => { setAddOpen(false); workspace.openCreate("property"); }}><Home className="h-5 w-5 text-primary" />Property</Button>
           </div>
-          <Button variant="outline" onClick={requestLogout} className="mt-2 w-full">Log out</Button>
         </DialogContent>
       </Dialog>
 
@@ -676,14 +761,66 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
           <DialogFooter><Button variant="outline" onClick={() => setLogoutOpen(false)}>Cancel</Button><Button variant="destructive" onClick={confirmLogout}>Log out</Button></DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </div></ChromeContext.Provider>
   );
 }
 
 function MobileNav({ to, label, icon: Icon, active, badge }: { to: RoutePath; label: string; icon: LucideIcon; active: boolean; badge?: string }) {
-  return <Link to={to} className={cn("relative flex h-full flex-col items-center justify-center gap-1 text-muted-foreground", active && "text-brand-navy")} aria-current={active ? "page" : undefined}>
-    <Icon className={cn("h-5 w-5", active && "text-brand-gold")} /><span className="text-[10px] font-medium">{label}</span>{badge && <span className="absolute right-[calc(50%-21px)] top-2 min-w-4 rounded-full bg-brand-gold px-1 text-center text-[9px] leading-4 text-brand-navy">{badge}</span>}
+  return <Link to={to} className={cn("relative flex h-full flex-col items-center justify-center gap-1 text-muted-foreground", active && "text-primary")} aria-current={active ? "page" : undefined}>
+    <Icon className="h-5 w-5" strokeWidth={1.75} /><span className="text-[10px] font-medium">{label}</span>{badge && <span className="absolute right-[calc(50%-21px)] top-2 min-w-4 rounded-full bg-brand-amber px-1 text-center text-[9px] font-semibold leading-4 text-foreground">{badge}</span>}
   </Link>;
+}
+
+function DesktopSidebar({ collapsed, onToggle, currentPath, onLogout }: { collapsed: boolean; onToggle: () => void; currentPath: RoutePath; onLogout: () => void }) {
+  const activeGroup = navTree.find((entry) => entry.children?.some((child) => child.to === currentPath))?.label;
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const isOpen = (label: string) => open[label] ?? label === activeGroup;
+  const itemClass = (active: boolean) => cn("relative flex h-9 w-full items-center gap-3 rounded-lg px-3 text-[13px] transition-colors hover:bg-muted", active ? "bg-accent font-semibold text-primary" : "text-foreground/80", collapsed && "justify-center px-0");
+  return (
+    <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 lg:flex", collapsed ? "w-[72px]" : "w-[256px]")}>
+      <div className={cn("flex h-[64px] items-center border-b border-sidebar-border px-5", collapsed && "justify-center px-2")}>
+        <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="TrackDesk dashboard">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"><Building2 className="h-[18px] w-[18px]" strokeWidth={1.75} /></span>
+          {!collapsed && <span className="min-w-0"><span className="block text-[15px] font-semibold">TrackDesk</span><span className="block text-[11px] text-muted-foreground">Property CRM</span></span>}
+        </Link>
+      </div>
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Main navigation">
+        {navTree.map((entry) => {
+          if (!entry.children && entry.to) {
+            const active = currentPath === entry.to;
+            return <Link key={entry.label} to={entry.to} title={collapsed ? entry.label : undefined} aria-current={active ? "page" : undefined} className={itemClass(active)}>
+              {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-primary" />}
+              <entry.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} />
+              {!collapsed && <span className="truncate">{entry.label}</span>}
+              {!collapsed && entry.badge && <span className="ml-auto rounded-full bg-brand-amber/20 px-2 py-0.5 text-[10px] font-semibold text-foreground">{entry.badge}</span>}
+            </Link>;
+          }
+          const groupActive = entry.label === activeGroup;
+          const expanded = !collapsed && isOpen(entry.label);
+          return <div key={entry.label}>
+            <button type="button" onClick={() => collapsed ? onToggle() : setOpen((current) => ({ ...current, [entry.label]: !isOpen(entry.label) }))} aria-expanded={expanded} title={collapsed ? entry.label : undefined} className={cn(itemClass(false), groupActive && "text-primary")}>
+              <entry.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} />
+              {!collapsed && <><span className="truncate">{entry.label}</span>{entry.badge && <span className="ml-auto rounded-full bg-brand-amber/20 px-2 py-0.5 text-[10px] font-semibold text-foreground">{entry.badge}</span>}<ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", !entry.badge && "ml-auto", expanded && "rotate-180")} /></>}
+            </button>
+            {expanded && <div className="mb-1 ml-[21px] mt-0.5 space-y-0.5 border-l border-border pl-3">
+              {entry.children?.map((child) => {
+                const active = currentPath === child.to;
+                return <Link key={child.to} to={child.to} aria-current={active ? "page" : undefined} className={cn("relative flex h-8 items-center rounded-lg px-3 text-[13px] transition-colors hover:bg-muted", active ? "bg-accent font-semibold text-primary" : "text-muted-foreground")}>
+                  {active && <span className="absolute inset-y-1.5 -left-[13px] w-[3px] rounded-r bg-primary" />}{child.label}
+                </Link>;
+              })}
+            </div>}
+          </div>;
+        })}
+        <button type="button" onClick={onLogout} title={collapsed ? "Logout" : undefined} className={cn(itemClass(false), "text-destructive")}><LogOut className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} />{!collapsed && <span>Logout</span>}</button>
+      </nav>
+      <div className="border-t border-sidebar-border p-3">
+        <Button variant="ghost" className={cn("w-full justify-start gap-3 text-muted-foreground", collapsed && "justify-center px-0")} onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+          {collapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" strokeWidth={1.75} /> : <><PanelLeftClose className="h-[18px] w-[18px]" strokeWidth={1.75} />Collapse</>}
+        </Button>
+      </div>
+    </aside>
+  );
 }
 
 function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (value: boolean) => void }) {
@@ -707,7 +844,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
           {navItems.map((item) => <CommandItem key={item.to} value={`${item.label} ${item.page}`} onSelect={() => go(item.to)}><item.icon className="h-4 w-4 text-brand-teal" />{item.label}<span className="ml-auto text-xs text-muted-foreground">Open page</span></CommandItem>)}
         </CommandGroup>
         <CommandGroup heading="Quick actions">
-          {quickActions.map((item) => <CommandItem key={item.kind} value={item.label} onSelect={() => { onOpenChange(false); workspace.openCreate(item.kind); }}><item.icon className="h-4 w-4 text-brand-gold" />{item.label}<span className="ml-auto text-xs text-muted-foreground">Create</span></CommandItem>)}
+          {quickActions.map((item) => <CommandItem key={item.kind} value={item.label} onSelect={() => { onOpenChange(false); workspace.openCreate(item.kind); }}><item.icon className="h-4 w-4 text-brand-amber" />{item.label}<span className="ml-auto text-xs text-muted-foreground">Create</span></CommandItem>)}
           <CommandItem value="toggle dark mode theme" onSelect={() => { onOpenChange(false); toast.info("Use the moon or sun button in the header to change the theme."); }}><Moon className="h-4 w-4" />Theme settings</CommandItem>
         </CommandGroup>
         <CommandGroup heading="Leads">
@@ -814,7 +951,7 @@ function DashboardPage() {
   const pendingLeads = workspace.leads.filter((lead) => !["Booked", "Lost"].includes(lead.stage)).slice(0, 5);
   return (
     <>
-      <PageHeader title="Good morning, Rahul 👋" description="Monday, 7 December 2026 · Here’s what deserves your attention today." action={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => workspace.openCreate("follow-up")}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">Schedule follow-up</span></Button><Button onClick={() => workspace.openCreate("lead")}><Plus className="h-4 w-4" />Add lead</Button></div>} />
+      <PageHeader title="Good morning, Rahul" description="Monday, 7 December 2026 · Here’s what deserves your attention today." action={<div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => workspace.openCreate("follow-up")}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">Schedule follow-up</span></Button><Button onClick={() => workspace.openCreate("lead")}><Plus className="h-4 w-4" />Add lead</Button></div>} />
       <div className="mb-7 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-4 xl:gap-4">
         <KpiCard label="Today's follow-ups" value="08" change="2 due soon" icon={CalendarDays} tone="gold" />
         <KpiCard label="Pending leads" value="124" change="12 this week" icon={Users} />
@@ -827,55 +964,55 @@ function DashboardPage() {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.9fr)]">
-        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+        <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <SectionTitle title="Today's follow-ups" action={<Button variant="ghost" size="sm" onClick={() => void navigate({ to: "/follow-ups" })}>View all <ArrowRight className="h-4 w-4" /></Button>} />
           <div className="divide-y divide-border">
             {pendingFollowups.slice(0, 4).map((item) => {
               const matches = workspace.properties.filter((property) => property.city === (workspace.leads.find((lead) => lead.id === item.leadId)?.city ?? "Ahmedabad")).slice(0, 3);
               return <div key={item.id} className="py-4 first:pt-1 last:pb-1">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3"><span className="w-[76px] shrink-0 text-xs font-semibold text-brand-navy">{item.time}</span><Avatar name={item.name} size="sm" /><div className="min-w-0"><button className="truncate text-left text-sm font-semibold text-foreground hover:text-brand-teal" onClick={() => void navigate({ to: "/leads" })}>{item.name}</button><p className="mt-0.5 text-xs text-muted-foreground">{item.type} · {item.assigned}</p></div></div>
+                  <div className="flex min-w-0 items-center gap-3"><span className="w-[76px] shrink-0 text-xs font-semibold text-primary">{item.time}</span><Avatar name={item.name} size="sm" /><div className="min-w-0"><button className="truncate text-left text-sm font-semibold text-foreground hover:text-brand-teal" onClick={() => void navigate({ to: "/leads" })}>{item.name}</button><p className="mt-0.5 text-xs text-muted-foreground">{item.type} · {item.assigned}</p></div></div>
                   <div className="flex items-center gap-2"><QuickContact phone={item.phone} name={item.name} compact /><Button variant="outline" size="sm" className="h-9" onClick={() => workspace.markFollowupDone(item.id)}><Check className="h-3.5 w-3.5" /><span className="hidden sm:inline">Done</span></Button></div>
                 </div>
-                {matches.length > 0 && <div className="mt-3 ml-[88px] flex flex-wrap items-center gap-2"><span className="text-[10px] font-semibold uppercase text-muted-foreground">Top matches</span>{matches.map((property) => <button key={property.id} onClick={() => void navigate({ to: "/properties" })} className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[10px] text-muted-foreground hover:border-brand-gold hover:text-foreground">{property.title} · {property.bhk}</button>)}</div>}
+                {matches.length > 0 && <div className="mt-3 ml-[88px] flex flex-wrap items-center gap-2"><span className="text-[10px] font-semibold uppercase text-muted-foreground">Top matches</span>{matches.map((property) => <button key={property.id} onClick={() => void navigate({ to: "/properties" })} className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[10px] text-muted-foreground hover:border-brand-amber hover:text-foreground">{property.title} · {property.bhk}</button>)}</div>}
               </div>;
             })}
           </div>
         </section>
 
-        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+        <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <SectionTitle title="Lead funnel" action={<Button variant="ghost" size="icon" aria-label="Lead funnel details"><ChevronsUpDown className="h-4 w-4" /></Button>} />
           <div className="space-y-4">
-            {[{ label: "New", value: 124, width: "100%" }, { label: "Contacted", value: 89, width: "72%" }, { label: "Site visit", value: 56, width: "48%" }, { label: "Negotiation", value: 31, width: "29%" }, { label: "Booked", value: 18, width: "18%" }].map((stage, index) => <div key={stage.label}><div className="mb-1.5 flex justify-between text-xs"><span className="text-muted-foreground">{stage.label}</span><span className="font-semibold text-foreground">{stage.value}</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", index < 2 ? "bg-brand-navy" : index < 4 ? "bg-brand-teal" : "bg-brand-gold")} style={{ width: stage.width }} /></div></div>)}
+            {[{ label: "New", value: 124, width: "100%" }, { label: "Contacted", value: 89, width: "72%" }, { label: "Site visit", value: 56, width: "48%" }, { label: "Negotiation", value: 31, width: "29%" }, { label: "Booked", value: 18, width: "18%" }].map((stage, index) => <div key={stage.label}><div className="mb-1.5 flex justify-between text-xs"><span className="text-muted-foreground">{stage.label}</span><span className="font-semibold text-foreground">{stage.value}</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", index < 2 ? "bg-primary" : index < 4 ? "bg-brand-teal" : "bg-brand-amber")} style={{ width: stage.width }} /></div></div>)}
           </div>
           <div className="mt-5 flex items-center justify-between border-t border-border pt-4"><div><p className="text-xs text-muted-foreground">Lead conversion</p><p className="mt-1 text-xl font-semibold">14.5%</p></div><span className="flex items-center gap-1 text-xs font-medium text-brand-teal"><ArrowUpRight className="h-4 w-4" />2.8% this month</span></div>
         </section>
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.9fr)]">
-        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+        <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <SectionTitle title="Income & expenses" action={<Button variant="outline" size="sm" onClick={() => void navigate({ to: "/finance" })}>This year <ChevronDown className="h-3.5 w-3.5" /></Button>} />
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%"><BarChart data={[{ month: "Jul", income: 22, expense: 12 }, { month: "Aug", income: 28, expense: 14 }, { month: "Sep", income: 24, expense: 13 }, { month: "Oct", income: 36, expense: 16 }, { month: "Nov", income: 31, expense: 15 }, { month: "Dec", income: 42, expense: 18 }]} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}><CartesianGrid stroke="var(--border)" strokeDasharray="4 4" vertical={false} /><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} /><Tooltip cursor={{ fill: "var(--muted)" }} /><Bar dataKey="income" name="Income (₹L)" fill="var(--chart-2)" radius={[4, 4, 0, 0]} /><Bar dataKey="expense" name="Expense (₹L)" fill="var(--chart-4)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>
           </div>
-          <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-brand-teal" />Income</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-brand-gold" />Expenses</span></div>
+          <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-brand-teal" />Income</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-brand-amber" />Expenses</span></div>
         </section>
-        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+        <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <SectionTitle title="Property status" action={<Button variant="ghost" size="sm" onClick={() => void navigate({ to: "/properties" })}>View inventory <ArrowRight className="h-4 w-4" /></Button>} />
           <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
             <div className="h-44 w-full max-w-[220px]"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={[{ name: "Available", value: 58 }, { name: "Booked", value: 21 }, { name: "Sold", value: 17 }, { name: "Rented", value: 12 }]} dataKey="value" nameKey="name" innerRadius={56} outerRadius={78} paddingAngle={3} stroke="none">{["var(--chart-2)", "var(--chart-1)", "var(--chart-4)", "var(--chart-3)"].map((color) => <Cell key={color} fill={color} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer></div>
-            <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-1 sm:gap-2">{[{ name: "Available", value: "58", color: "bg-brand-teal" }, { name: "Booked", value: "21", color: "bg-brand-navy" }, { name: "Sold", value: "17", color: "bg-brand-gold" }, { name: "Rented", value: "12", color: "bg-brand-info" }].map((entry) => <div key={entry.name} className="flex items-center gap-2 text-xs"><i className={cn("h-2.5 w-2.5 rounded-full", entry.color)} /><span className="text-muted-foreground">{entry.name}</span><span className="ml-auto font-semibold text-foreground">{entry.value}</span></div>)}</div>
+            <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-1 sm:gap-2">{[{ name: "Available", value: "58", color: "bg-brand-teal" }, { name: "Booked", value: "21", color: "bg-primary" }, { name: "Sold", value: "17", color: "bg-brand-amber" }, { name: "Rented", value: "12", color: "bg-brand-info" }].map((entry) => <div key={entry.name} className="flex items-center gap-2 text-xs"><i className={cn("h-2.5 w-2.5 rounded-full", entry.color)} /><span className="text-muted-foreground">{entry.name}</span><span className="ml-auto font-semibold text-foreground">{entry.value}</span></div>)}</div>
           </div>
           <div className="mt-4 border-t border-border pt-4"><div className="flex items-center justify-between text-xs"><span className="text-muted-foreground">Today's attendance</span><span className="font-semibold text-foreground">18 / 21 present</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full w-[86%] rounded-full bg-brand-teal" /></div><p className="mt-2 text-[11px] text-muted-foreground">2 late check-ins · 1 on leave</p></div>
         </section>
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+        <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <SectionTitle title="Leads that need a nudge" action={<Button variant="ghost" size="sm" onClick={() => void navigate({ to: "/leads" })}>All leads <ArrowRight className="h-4 w-4" /></Button>} />
           <div className="divide-y divide-border">{pendingLeads.slice(0, 4).map((lead) => <div key={lead.id} className="flex items-center gap-3 py-3 first:pt-1 last:pb-1"><Avatar name={lead.name} size="sm" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{lead.name}</p><p className="mt-0.5 truncate text-xs text-muted-foreground">{lead.interest} · {lead.city}</p></div><StatusPill>{lead.stage}</StatusPill><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${lead.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => toast.info(`Transfer ${lead.name} to a teammate from the lead list.`)}>Transfer lead</DropdownMenuItem><DropdownMenuItem onSelect={() => void navigate({ to: "/leads" })}>Open lead list</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>)}</div>
         </section>
-        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+        <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <SectionTitle title="Tasks due today" action={<Button variant="ghost" size="sm" onClick={() => void navigate({ to: "/tasks" })}>All tasks <ArrowRight className="h-4 w-4" /></Button>} />
           <div className="space-y-3">{[{ title: "Prepare booking documents", owner: "Priya Patel", time: "11:00 AM", done: false }, { title: "Confirm site visit with Aarav", owner: "Rahul Mehta", time: "12:30 PM", done: false }, { title: "Send updated brochure to Riya", owner: "Amit Shah", time: "2:00 PM", done: true }].map((task) => <div key={task.title} className="flex items-center gap-3 rounded-md border border-border/70 p-3"><Checkbox checked={task.done} onCheckedChange={() => toast.success(task.done ? "Task reopened" : "Task marked done")} aria-label={`Mark ${task.title} done`} /><div className="min-w-0 flex-1"><p className={cn("truncate text-sm font-medium", task.done && "text-muted-foreground line-through")}>{task.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{task.owner} · {task.time}</p></div><Clock3 className="h-4 w-4 shrink-0 text-muted-foreground" /></div>)}</div>
         </section>
@@ -914,12 +1051,12 @@ function LeadsPage() {
   return (
     <>
       <PageHeader title="Leads" description="Keep every conversation moving toward the right property." action={<Button onClick={() => workspace.openCreate("lead")}><Plus className="h-4 w-4" />Add lead</Button>} />
-      <section className="rounded-lg border border-border bg-card">
+      <section className="rounded-xl border border-border bg-card">
         <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-1 rounded-md bg-muted p-1"><button onClick={() => setScope("My leads")} className={cn("rounded px-3 py-1.5 text-xs font-medium", scope === "My leads" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>My leads</button><button onClick={() => setScope("All leads")} className={cn("rounded px-3 py-1.5 text-xs font-medium", scope === "All leads" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>All leads <span className="ml-1 text-muted-foreground">{workspace.leads.length}</span></button></div>
           <div className="flex flex-wrap gap-2"><div className="relative min-w-[200px] flex-1 lg:w-64 lg:flex-none"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Search name, phone, city…" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search leads" /></div><div className="hidden md:block"><Select value={stage} onValueChange={setStage}><SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger><SelectContent>{["All stages", "New", "Contacted", "Site Visit", "Negotiation", "Booked", "Lost"].map((item) => <SelectItem value={item} key={item}>{item}</SelectItem>)}</SelectContent></Select></div><Button variant="outline" className="md:hidden" onClick={() => setFiltersOpen(true)}><Filter className="h-4 w-4" />Filter{stage !== "All stages" && <Badge className="h-5 min-w-5 justify-center rounded-full px-1">1</Badge>}</Button><ExportButton records={exportRecords} filename="trackdesk-leads" /></div>
         </div>
-        {selectedIds.length > 0 && <div className="flex flex-wrap items-center gap-2 border-b border-border bg-brand-gold/10 px-4 py-3"><span className="mr-2 text-sm font-semibold">{selectedIds.length} selected</span><Button variant="outline" size="sm" onClick={() => setTransferIds(selectedIds)}>Transfer</Button><Button variant="outline" size="sm" onClick={() => toast.info("Selected lead stages can be updated here.")}>Change stage</Button><Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>Clear</Button></div>}
+        {selectedIds.length > 0 && <div className="flex flex-wrap items-center gap-2 border-b border-border bg-brand-amber/10 px-4 py-3"><span className="mr-2 text-sm font-semibold">{selectedIds.length} selected</span><Button variant="outline" size="sm" onClick={() => setTransferIds(selectedIds)}>Transfer</Button><Button variant="outline" size="sm" onClick={() => toast.info("Selected lead stages can be updated here.")}>Change stage</Button><Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>Clear</Button></div>}
         <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[930px] text-left text-sm"><thead className="sticky top-[68px] z-10 bg-muted/70 text-[11px] uppercase tracking-wide text-muted-foreground"><tr><th className="w-10 px-4 py-3"><Checkbox checked={filtered.length > 0 && selectedIds.length === filtered.length} onCheckedChange={(checked) => setSelectedIds(checked === true ? filtered.map((lead) => lead.id) : [])} aria-label="Select all leads" /></th><th className="px-3 py-3">Lead</th><th className="px-3 py-3">Requirement</th><th className="px-3 py-3">Stage</th><th className="px-3 py-3">Priority</th><th className="px-3 py-3">Budget</th><th className="px-3 py-3">Assigned to</th><th className="px-3 py-3">Next follow-up</th><th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-border">{filtered.map((lead) => <tr key={lead.id} className="transition-colors hover:bg-muted/30"><td className="px-4 py-3"><Checkbox checked={selectedIds.includes(lead.id)} onCheckedChange={(checked) => toggleSelected(lead.id, checked === true)} aria-label={`Select ${lead.name}`} /></td><td className="px-3 py-3"><button className="flex items-center gap-2.5 text-left" onClick={() => setDetailLead(lead)}><Avatar name={lead.name} size="sm" /><span className="min-w-0"><span className="block font-semibold text-foreground hover:text-brand-teal">{lead.name}</span><span className="block text-xs text-muted-foreground">{lead.phone} · {lead.city}</span></span></button></td><td className="px-3 py-3"><span className="font-medium">{lead.interest}</span><span className="mt-0.5 block text-xs text-muted-foreground">{lead.area}</span></td><td className="px-3 py-3"><StatusPill>{lead.stage}</StatusPill></td><td className="px-3 py-3"><StatusPill>{lead.priority}</StatusPill></td><td className="px-3 py-3 font-medium">{lead.budget}</td><td className="px-3 py-3 text-muted-foreground">{lead.assigned}</td><td className="px-3 py-3 text-xs text-muted-foreground">{lead.followup}</td><td className="px-4 py-3"><div className="flex items-center justify-end gap-1"><QuickContact phone={lead.phone} name={lead.name} compact /><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`More actions for ${lead.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setDetailLead(lead)}>View details</DropdownMenuItem><DropdownMenuItem onSelect={() => setEditLead(lead)}>Edit lead</DropdownMenuItem><DropdownMenuItem onSelect={() => setTransferIds([lead.id])}>Transfer lead</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => setDeleteLead(lead)} className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div></td></tr>)}</tbody></table></div>
         <div className="space-y-3 p-3 md:hidden">{filtered.map((lead) => <article key={lead.id} className="rounded-md border border-border p-3.5"><div className="flex items-start gap-3"><Checkbox checked={selectedIds.includes(lead.id)} onCheckedChange={(checked) => toggleSelected(lead.id, checked === true)} aria-label={`Select ${lead.name}`} className="mt-1" /><Avatar name={lead.name} /><button className="min-w-0 flex-1 text-left" onClick={() => setDetailLead(lead)}><span className="block truncate text-sm font-semibold">{lead.name}</span><span className="mt-1 block text-xs text-muted-foreground">{lead.phone} · {lead.city}</span></button><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`More actions for ${lead.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setDetailLead(lead)}>View</DropdownMenuItem><DropdownMenuItem onSelect={() => setEditLead(lead)}>Edit</DropdownMenuItem><DropdownMenuItem onSelect={() => setTransferIds([lead.id])}>Transfer</DropdownMenuItem><DropdownMenuItem onSelect={() => setDeleteLead(lead)} className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div><div className="mt-3 flex flex-wrap items-center gap-2"><StatusPill>{lead.stage}</StatusPill><StatusPill>{lead.priority}</StatusPill><span className="ml-auto text-sm font-semibold">{lead.budget}</span></div><div className="mt-3 flex items-center justify-between border-t border-border pt-3"><span className="text-xs text-muted-foreground">Next · {lead.followup}</span><QuickContact phone={lead.phone} name={lead.name} compact /></div></article>)}</div>
         {filtered.length === 0 && <EmptyState title="No leads match your search" description="Try another name, phone number or stage." action={<Button variant="outline" onClick={() => { setQuery(""); setStage("All stages"); }}>Clear filters</Button>} />}
@@ -965,7 +1102,7 @@ function LeadDetailDialog({ lead, onClose }: { lead: LeadRecord | null; onClose:
   const shortlistIds = lead ? workspace.shortlisted[lead.id] ?? [] : [];
   const matches = workspace.properties.filter((property) => lead && property.city === lead.city).slice(0, 4);
   const leadActivities = lead ? workspace.activities.filter((item) => item.leadId === lead.id) : [];
-  return <Dialog open={lead !== null} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><div className="flex flex-wrap items-center gap-3"><Avatar name={lead?.name ?? "Lead"} size="lg" /><div className="min-w-0"><DialogTitle>{lead?.name}</DialogTitle><DialogDescription>{lead?.phone} · {lead?.city}, {lead?.area}</DialogDescription></div>{lead && <div className="ml-auto flex flex-wrap gap-2"><QuickContact phone={lead.phone} name={lead.name} /><Button variant="outline" onClick={() => toast.info("Choose a property from the matching list to share.")}><Share2 className="h-4 w-4" />Share property</Button></div>}</div></DialogHeader><div className="flex flex-wrap gap-1 border-b border-border">{["Overview", "Matches", "Shortlist", "Activity timeline"].map((item) => <button key={item} onClick={() => setTab(item)} className={cn("border-b-2 px-3 py-2 text-xs font-medium", tab === item ? "border-brand-gold text-foreground" : "border-transparent text-muted-foreground")}>{item}</button>)}</div>{lead && tab === "Overview" && <div className="grid gap-3 sm:grid-cols-2">{[{ label: "Requirement", value: lead.interest }, { label: "Budget", value: lead.budget }, { label: "Stage", value: lead.stage }, { label: "Priority", value: lead.priority }, { label: "Assigned to", value: lead.assigned }, { label: "Next follow-up", value: lead.followup }, { label: "Lead source", value: lead.source }, { label: "Preferred area", value: lead.area }].map((item) => <div key={item.label} className="rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">{item.label}</p><p className="mt-1 text-sm font-medium">{item.value}</p></div>)}</div>}{lead && tab === "Matches" && <div className="space-y-3">{matches.map((property, index) => <div key={property.id} className="flex items-center gap-3 rounded-md border border-border p-3"><img src={propertyPhoto.url} alt="Property" className="h-14 w-20 rounded object-cover" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{property.title}</p><StatusPill>{`${92 - index * 4}% match`}</StatusPill></div><p className="mt-1 text-xs text-muted-foreground">{property.bhk} · {property.area}, {property.city} · {property.price}</p><p className="mt-1 text-[10px] text-brand-teal">Budget ✓ · Area ✓ · {property.bhk} ✓</p></div><Button size="sm" variant="outline" onClick={() => workspace.addShortlist(lead.id, property)}>Shortlist</Button></div>)}{matches.length === 0 && <EmptyState title="No matching properties" description="Try widening the budget or preferred area." />}</div>}{lead && tab === "Shortlist" && <div className="space-y-2">{workspace.properties.filter((property) => shortlistIds.includes(property.id)).map((property) => <div key={property.id} className="flex items-center gap-3 rounded-md border border-border p-3"><img src={propertyPhoto.url} alt="Property" className="h-12 w-16 rounded object-cover" /><div><p className="text-sm font-semibold">{property.title}</p><p className="text-xs text-muted-foreground">{property.area}, {property.city} · {property.price}</p></div></div>)}{shortlistIds.length === 0 && <EmptyState title="No properties shortlisted yet" description="Matching properties can be saved here." />}</div>}{lead && tab === "Activity timeline" && <div className="space-y-4">{leadActivities.map((activity) => <div key={activity.id} className="flex gap-3"><span className="mt-1 h-2 w-2 rounded-full bg-brand-gold" /><div><p className="text-sm">{activity.text}</p><p className="mt-1 text-xs text-muted-foreground">{activity.time}</p></div></div>)}{leadActivities.length === 0 && <EmptyState title="No activity yet" description="Calls, transfers and notes will appear here." />}</div>}</DialogContent></Dialog>;
+  return <Dialog open={lead !== null} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"><DialogHeader><div className="flex flex-wrap items-center gap-3"><Avatar name={lead?.name ?? "Lead"} size="lg" /><div className="min-w-0"><DialogTitle>{lead?.name}</DialogTitle><DialogDescription>{lead?.phone} · {lead?.city}, {lead?.area}</DialogDescription></div>{lead && <div className="ml-auto flex flex-wrap gap-2"><QuickContact phone={lead.phone} name={lead.name} /><Button variant="outline" onClick={() => toast.info("Choose a property from the matching list to share.")}><Share2 className="h-4 w-4" />Share property</Button></div>}</div></DialogHeader><div className="flex flex-wrap gap-1 border-b border-border">{["Overview", "Matches", "Shortlist", "Activity timeline"].map((item) => <button key={item} onClick={() => setTab(item)} className={cn("border-b-2 px-3 py-2 text-xs font-medium", tab === item ? "border-brand-amber text-foreground" : "border-transparent text-muted-foreground")}>{item}</button>)}</div>{lead && tab === "Overview" && <div className="grid gap-3 sm:grid-cols-2">{[{ label: "Requirement", value: lead.interest }, { label: "Budget", value: lead.budget }, { label: "Stage", value: lead.stage }, { label: "Priority", value: lead.priority }, { label: "Assigned to", value: lead.assigned }, { label: "Next follow-up", value: lead.followup }, { label: "Lead source", value: lead.source }, { label: "Preferred area", value: lead.area }].map((item) => <div key={item.label} className="rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">{item.label}</p><p className="mt-1 text-sm font-medium">{item.value}</p></div>)}</div>}{lead && tab === "Matches" && <div className="space-y-3">{matches.map((property, index) => <div key={property.id} className="flex items-center gap-3 rounded-md border border-border p-3"><img src={propertyPhoto.url} alt="Property" className="h-14 w-20 rounded object-cover" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="truncate text-sm font-semibold">{property.title}</p><StatusPill>{`${92 - index * 4}% match`}</StatusPill></div><p className="mt-1 text-xs text-muted-foreground">{property.bhk} · {property.area}, {property.city} · {property.price}</p><p className="mt-1 text-[10px] text-brand-teal">Budget ✓ · Area ✓ · {property.bhk} ✓</p></div><Button size="sm" variant="outline" onClick={() => workspace.addShortlist(lead.id, property)}>Shortlist</Button></div>)}{matches.length === 0 && <EmptyState title="No matching properties" description="Try widening the budget or preferred area." />}</div>}{lead && tab === "Shortlist" && <div className="space-y-2">{workspace.properties.filter((property) => shortlistIds.includes(property.id)).map((property) => <div key={property.id} className="flex items-center gap-3 rounded-md border border-border p-3"><img src={propertyPhoto.url} alt="Property" className="h-12 w-16 rounded object-cover" /><div><p className="text-sm font-semibold">{property.title}</p><p className="text-xs text-muted-foreground">{property.area}, {property.city} · {property.price}</p></div></div>)}{shortlistIds.length === 0 && <EmptyState title="No properties shortlisted yet" description="Matching properties can be saved here." />}</div>}{lead && tab === "Activity timeline" && <div className="space-y-4">{leadActivities.map((activity) => <div key={activity.id} className="flex gap-3"><span className="mt-1 h-2 w-2 rounded-full bg-brand-amber" /><div><p className="text-sm">{activity.text}</p><p className="mt-1 text-xs text-muted-foreground">{activity.time}</p></div></div>)}{leadActivities.length === 0 && <EmptyState title="No activity yet" description="Calls, transfers and notes will appear here." />}</div>}</DialogContent></Dialog>;
 }
 
 function PropertiesPage() {
@@ -981,7 +1118,7 @@ function PropertiesPage() {
   const allRecords = workspace.properties.map((property) => ({ ...property }));
   return <>
     <PageHeader title="Properties" description="A live view of your inventory across Gujarat." action={<Button onClick={() => workspace.openCreate("property")}><Plus className="h-4 w-4" />Add property</Button>} />
-    <section className="rounded-lg border border-border bg-card">
+    <section className="rounded-xl border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between"><div><p className="text-sm font-semibold">Property inventory <span className="ml-1 font-normal text-muted-foreground">{workspace.properties.length} listings</span></p><p className="mt-1 text-xs text-muted-foreground">Sell, rent and PG opportunities managed by your team.</p></div><div className="flex flex-wrap gap-2"><div className="relative min-w-[200px] flex-1 lg:w-64 lg:flex-none"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Search title, area, owner…" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search properties" /></div><div className="hidden sm:block"><Select value={type} onValueChange={setType}><SelectTrigger className="w-[145px]"><SelectValue /></SelectTrigger><SelectContent>{["All listing types", "Sell", "Rent", "PG"].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></div><div className="hidden lg:block"><Select value={status} onValueChange={setStatus}><SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger><SelectContent>{["All statuses", "Available", "Booked", "Sold", "Rented", "Hold"].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></div><Button variant="outline" className="sm:hidden" onClick={() => setFilterOpen(true)}><Filter className="h-4 w-4" />Filter</Button><Button variant={gridView ? "default" : "outline"} size="icon" aria-label="Grid view" onClick={() => setGridView(true)}><LayoutDashboard className="h-4 w-4" /></Button><Button variant={!gridView ? "default" : "outline"} size="icon" aria-label="List view" onClick={() => setGridView(false)}><ListFilter className="h-4 w-4" /></Button><ExportButton records={allRecords} filename="trackdesk-properties" /></div></div>
       {gridView ? <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">{visible.map((property) => <PropertyCard key={property.id} property={property} onOpen={() => setDetailProperty(property)} onShare={() => setShareProperty(property)} />)}</div> : <>
         <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[850px] text-left text-sm"><thead className="sticky top-[68px] z-10 bg-muted/70 text-[11px] uppercase tracking-wide text-muted-foreground"><tr><th className="px-4 py-3">Property</th><th className="px-3 py-3">Listing type</th><th className="px-3 py-3">Location</th><th className="px-3 py-3">Configuration</th><th className="px-3 py-3">Price / rent</th><th className="px-3 py-3">Status</th><th className="px-4 py-3 text-right">Share</th></tr></thead><tbody className="divide-y divide-border">{visible.map((property) => <tr key={property.id} className="hover:bg-muted/30"><td className="px-4 py-3"><button onClick={() => setDetailProperty(property)} className="flex items-center gap-3 text-left"><img src={propertyPhoto.url} alt="Property" className="h-12 w-16 rounded object-cover" /><span><span className="block font-semibold">{property.title}</span><span className="mt-0.5 block text-xs text-muted-foreground">{property.category} · {property.owner}</span></span></button></td><td className="px-3 py-3"><StatusPill>{property.type}</StatusPill></td><td className="px-3 py-3">{property.area}<span className="mt-0.5 block text-xs text-muted-foreground">{property.city}</span></td><td className="px-3 py-3">{property.bhk}</td><td className="px-3 py-3 font-semibold">{property.price}</td><td className="px-3 py-3"><StatusPill>{property.status}</StatusPill></td><td className="px-4 py-3 text-right"><Button variant="outline" size="sm" onClick={() => setShareProperty(property)}><Share2 className="h-4 w-4" />Share</Button></td></tr>)}</tbody></table></div>
@@ -1026,7 +1163,7 @@ function PropertyDetailDialog({ property, onClose, onShare }: { property: Proper
   const workspace = useWorkspace();
   const [tab, setTab] = useState("Overview");
   const interestedLeads = workspace.leads.filter((lead) => property && lead.city === property.city).slice(0, 5);
-  return <Dialog open={property !== null} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">{property && <><DialogHeader><div className="flex flex-wrap items-start gap-3"><img src={propertyPhoto.url} alt={property.title} className="h-20 w-28 rounded-md object-cover" /><div className="min-w-0 flex-1"><DialogTitle>{property.title}</DialogTitle><DialogDescription>{property.area}, {property.city}</DialogDescription><div className="mt-2 flex gap-2"><StatusPill>{property.type}</StatusPill><StatusPill>{property.status}</StatusPill></div></div><Button variant="outline" onClick={onShare}><Share2 className="h-4 w-4" />Share</Button></div></DialogHeader><div className="flex gap-1 border-b border-border">{["Overview", "Interested leads", "Share history"].map((item) => <button key={item} onClick={() => setTab(item)} className={cn("border-b-2 px-3 py-2 text-xs font-medium", tab === item ? "border-brand-gold text-foreground" : "border-transparent text-muted-foreground")}>{item}</button>)}</div>{tab === "Overview" && <div className="grid gap-3 sm:grid-cols-2">{[{ label: "Price / rent", value: property.price }, { label: "Configuration", value: `${property.bhk} · ${property.category}` }, { label: "Owner", value: property.owner }, { label: "Location", value: `${property.area}, ${property.city}` }].map((row) => <div key={row.label} className="rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">{row.label}</p><p className="mt-1 text-sm font-medium">{row.value}</p></div>)}</div>}{tab === "Interested leads" && <div className="space-y-2">{interestedLeads.map((lead) => <div key={lead.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3"><Avatar name={lead.name} size="sm" /><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{lead.name}</p><p className="text-xs text-muted-foreground">{lead.interest} · {lead.budget} · {lead.area}</p></div><StatusPill>{lead.priority}</StatusPill><QuickContact phone={lead.phone} name={lead.name} compact /></div>)}</div>}{tab === "Share history" && <div className="rounded-md border border-border p-4"><p className="text-sm font-medium">Shared with Riya Shah</p><p className="mt-1 text-xs text-muted-foreground">2 days ago · 1 photo · Message prepared in WhatsApp</p></div>}</>}</DialogContent></Dialog>;
+  return <Dialog open={property !== null} onOpenChange={(open) => { if (!open) onClose(); }}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">{property && <><DialogHeader><div className="flex flex-wrap items-start gap-3"><img src={propertyPhoto.url} alt={property.title} className="h-20 w-28 rounded-md object-cover" /><div className="min-w-0 flex-1"><DialogTitle>{property.title}</DialogTitle><DialogDescription>{property.area}, {property.city}</DialogDescription><div className="mt-2 flex gap-2"><StatusPill>{property.type}</StatusPill><StatusPill>{property.status}</StatusPill></div></div><Button variant="outline" onClick={onShare}><Share2 className="h-4 w-4" />Share</Button></div></DialogHeader><div className="flex gap-1 border-b border-border">{["Overview", "Interested leads", "Share history"].map((item) => <button key={item} onClick={() => setTab(item)} className={cn("border-b-2 px-3 py-2 text-xs font-medium", tab === item ? "border-brand-amber text-foreground" : "border-transparent text-muted-foreground")}>{item}</button>)}</div>{tab === "Overview" && <div className="grid gap-3 sm:grid-cols-2">{[{ label: "Price / rent", value: property.price }, { label: "Configuration", value: `${property.bhk} · ${property.category}` }, { label: "Owner", value: property.owner }, { label: "Location", value: `${property.area}, ${property.city}` }].map((row) => <div key={row.label} className="rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">{row.label}</p><p className="mt-1 text-sm font-medium">{row.value}</p></div>)}</div>}{tab === "Interested leads" && <div className="space-y-2">{interestedLeads.map((lead) => <div key={lead.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3"><Avatar name={lead.name} size="sm" /><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{lead.name}</p><p className="text-xs text-muted-foreground">{lead.interest} · {lead.budget} · {lead.area}</p></div><StatusPill>{lead.priority}</StatusPill><QuickContact phone={lead.phone} name={lead.name} compact /></div>)}</div>}{tab === "Share history" && <div className="rounded-md border border-border p-4"><p className="text-sm font-medium">Shared with Riya Shah</p><p className="mt-1 text-xs text-muted-foreground">2 days ago · 1 photo · Message prepared in WhatsApp</p></div>}</>}</DialogContent></Dialog>;
 }
 
 function FollowupsPage() {
@@ -1036,7 +1173,7 @@ function FollowupsPage() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [status, setStatus] = useState("All statuses");
   const visible = workspace.followups.filter((item) => Object.values(item).some((value) => String(value).toLowerCase().includes(query.toLowerCase())) && (status === "All statuses" || item.status === status) && (scope !== "My follow-ups" || item.assigned === "Rahul Mehta") && (scope !== "Today" || item.time.includes("AM") || item.time.includes("PM")));
-  return <><PageHeader title="Follow-ups" description="A thoughtful follow-up at the right moment makes all the difference." action={<Button onClick={() => workspace.openCreate("follow-up")}><Plus className="h-4 w-4" />Schedule follow-up</Button>} /><section className="rounded-lg border border-border bg-card"><div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between"><div className="flex flex-wrap gap-1 rounded-md bg-muted p-1">{["My follow-ups", "All follow-ups", "Today"].map((item) => <button key={item} onClick={() => setScope(item)} className={cn("rounded px-3 py-1.5 text-xs font-medium", scope === item ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>{item}</button>)}</div><div className="flex gap-2"><div className="relative min-w-[210px] flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Search follow-ups…" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search follow-ups" /></div><Button variant="outline" className="md:hidden" onClick={() => setFilterOpen(true)}><Filter className="h-4 w-4" />Filter</Button><div className="hidden md:block"><Select value={status} onValueChange={setStatus}><SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger><SelectContent>{["All statuses", "Pending", "Done"].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></div><ExportButton records={workspace.followups.map((item) => ({ ...item }))} filename="trackdesk-follow-ups" /></div></div><div className="divide-y divide-border">{visible.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-3 p-4"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-gold/15 text-brand-gold"><CalendarDays className="h-4 w-4" /></div><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.type} · {item.assigned} · {item.time}</p></div><StatusPill>{item.status}</StatusPill><QuickContact phone={item.phone} name={item.name} compact />{item.status === "Pending" && <Button variant="outline" size="sm" onClick={() => workspace.markFollowupDone(item.id)}><Check className="h-4 w-4" />Done</Button>}</div>)}{visible.length === 0 && <EmptyState title="No follow-ups found" description="Adjust your filters or add a new follow-up." />}</div><div className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Showing {visible.length} of {workspace.followups.length} follow-ups</div></section><FilterDialog open={filterOpen} onOpenChange={setFilterOpen} status={status} setStatus={setStatus} count={visible.length} /></>;
+  return <><PageHeader title="Follow-ups" description="A thoughtful follow-up at the right moment makes all the difference." action={<Button onClick={() => workspace.openCreate("follow-up")}><Plus className="h-4 w-4" />Schedule follow-up</Button>} /><section className="rounded-xl border border-border bg-card"><div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between"><div className="flex flex-wrap gap-1 rounded-md bg-muted p-1">{["My follow-ups", "All follow-ups", "Today"].map((item) => <button key={item} onClick={() => setScope(item)} className={cn("rounded px-3 py-1.5 text-xs font-medium", scope === item ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>{item}</button>)}</div><div className="flex gap-2"><div className="relative min-w-[210px] flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Search follow-ups…" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search follow-ups" /></div><Button variant="outline" className="md:hidden" onClick={() => setFilterOpen(true)}><Filter className="h-4 w-4" />Filter</Button><div className="hidden md:block"><Select value={status} onValueChange={setStatus}><SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger><SelectContent>{["All statuses", "Pending", "Done"].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></div><ExportButton records={workspace.followups.map((item) => ({ ...item }))} filename="trackdesk-follow-ups" /></div></div><div className="divide-y divide-border">{visible.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-3 p-4"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-amber/15 text-brand-amber"><CalendarDays className="h-4 w-4" /></div><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.type} · {item.assigned} · {item.time}</p></div><StatusPill>{item.status}</StatusPill><QuickContact phone={item.phone} name={item.name} compact />{item.status === "Pending" && <Button variant="outline" size="sm" onClick={() => workspace.markFollowupDone(item.id)}><Check className="h-4 w-4" />Done</Button>}</div>)}{visible.length === 0 && <EmptyState title="No follow-ups found" description="Adjust your filters or add a new follow-up." />}</div><div className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Showing {visible.length} of {workspace.followups.length} follow-ups</div></section><FilterDialog open={filterOpen} onOpenChange={setFilterOpen} status={status} setStatus={setStatus} count={visible.length} /></>;
 }
 
 function getGenericRecords(page: PageKey): GenericRecord[] {
@@ -1079,7 +1216,7 @@ function GenericListPage({ page }: { page: Exclude<PageKey, "dashboard" | "leads
   if (page === "reports") return <ReportsPage />;
   return <>
     <PageHeader title={info.title} description={info.description} action={<Button onClick={() => workspace.openCreate(addKind)}><Plus className="h-4 w-4" />{info.addLabel}</Button>} />
-    <section className="rounded-lg border border-border bg-card">
+    <section className="rounded-xl border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between"><div><p className="text-sm font-semibold">{info.title} <span className="ml-1 font-normal text-muted-foreground">{records.length} records</span></p><p className="mt-1 text-xs text-muted-foreground">Search and export across the complete mock list.</p></div><div className="flex flex-wrap gap-2"><div className="relative min-w-[210px] flex-1 lg:w-64 lg:flex-none"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder={`Search ${info.title.toLowerCase()}…`} value={query} onChange={(event) => setQuery(event.target.value)} aria-label={`Search ${info.title}`} /></div><Button variant="outline" className="md:hidden" onClick={() => setFilterOpen(true)}><Filter className="h-4 w-4" />Filter</Button><div className="hidden md:block"><Select value={status} onValueChange={setStatus}><SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger><SelectContent>{["All statuses", ...statusChoices, "Read", "Unread", "Important", "Normal"].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></div><ExportButton records={records.map((row) => ({ ...row }))} filename={`trackdesk-${page}`} /></div></div>
       <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[720px] text-left text-sm"><thead className="sticky top-[68px] z-10 bg-muted/70 text-[11px] uppercase tracking-wide text-muted-foreground"><tr>{info.columns.map((column) => <th key={column.key} className="px-4 py-3">{column.label}</th>)}<th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-border">{visible.map((row) => <tr key={row.id} className="hover:bg-muted/30">{info.columns.map((column) => <td key={column.key} className="px-4 py-3">{column.key === "status" ? <StatusPill>{row[column.key]}</StatusPill> : column.key === "title" ? <div className="font-semibold">{row[column.key]}<span className="mt-0.5 block text-xs font-normal text-muted-foreground">{row.id}</span></div> : <span className="text-muted-foreground">{row[column.key]}</span>}</td>)}<td className="px-4 py-3 text-right"><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${row.title}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => toast.info(`${row.title} details opened`)}>View details</DropdownMenuItem><DropdownMenuItem onSelect={() => toast.info(`${row.title} is ready to edit`)}>Edit</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => toast.success(`${row.title} marked done`)}>Mark done</DropdownMenuItem></DropdownMenuContent></DropdownMenu></td></tr>)}</tbody></table></div>
       <div className="space-y-3 p-3 md:hidden">{visible.map((row) => <article key={row.id} className="rounded-md border border-border p-3.5"><div className="flex items-start gap-3"><Avatar name={row.title} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{row.title}</p><p className="mt-1 truncate text-xs text-muted-foreground">{row.subtitle} · {row.city}</p></div><StatusPill>{row.status}</StatusPill></div><div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs"><span className="text-muted-foreground">{row.detail}</span><span className="text-right font-medium">{row.value}</span></div><div className="mt-3 flex items-center justify-between"><span className="text-xs text-muted-foreground">{row.assigned}</span>{row.phone !== "—" && <QuickContact phone={row.phone} name={row.title} compact />}</div></article>)}</div>
@@ -1091,14 +1228,15 @@ function GenericListPage({ page }: { page: Exclude<PageKey, "dashboard" | "leads
 }
 
 function ReportsPage() {
-  return <><PageHeader title="Reports" description="Understand conversion, team activity and monthly performance." action={<Button variant="outline" onClick={() => toast.success("Report exported as CSV") }><Download className="h-4 w-4" />Export report</Button>} /><div className="mb-5 flex flex-wrap gap-2"><Button variant="outline"><CalendarDays className="h-4 w-4" />1–31 December 2026 <ChevronDown className="h-3.5 w-3.5" /></Button><Button variant="outline"><Filter className="h-4 w-4" />All teams</Button></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><KpiCard label="Lead conversion" value="14.5%" change="2.8%" icon={Activity} tone="teal" /><KpiCard label="New leads" value="186" change="12%" icon={Users} /><KpiCard label="Revenue this month" value="₹2.4 Cr" change="8.3%" icon={CircleDollarSign} tone="gold" /><KpiCard label="Avg. response time" value="26 min" change="6 min faster" icon={Clock3} tone="blue" /></div><div className="mt-5 grid gap-5 xl:grid-cols-2"><section className="rounded-lg border border-border bg-card p-4 sm:p-5"><SectionTitle title="Monthly lead activity" /><div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={[{ month: "Jul", leads: 84, converted: 12 }, { month: "Aug", leads: 92, converted: 14 }, { month: "Sep", leads: 88, converted: 13 }, { month: "Oct", leads: 118, converted: 17 }, { month: "Nov", leads: 143, converted: 20 }, { month: "Dec", leads: 186, converted: 26 }]}><CartesianGrid stroke="var(--border)" strokeDasharray="4 4" vertical={false} /><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} /><Tooltip /><Bar dataKey="leads" name="Leads" fill="var(--chart-1)" radius={[4, 4, 0, 0]} /><Bar dataKey="converted" name="Converted" fill="var(--chart-2)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div></section><section className="rounded-lg border border-border bg-card p-4 sm:p-5"><SectionTitle title="Team performance" /><div className="divide-y divide-border">{[{ name: "Priya Patel", closed: "8 deals", revenue: "₹78 L", conversion: "18%" }, { name: "Rahul Mehta", closed: "6 deals", revenue: "₹64 L", conversion: "16%" }, { name: "Amit Shah", closed: "4 deals", revenue: "₹42 L", conversion: "12%" }, { name: "Meera Joshi", closed: "3 deals", revenue: "₹28 L", conversion: "10%" }].map((row, index) => <div key={row.name} className="flex items-center gap-3 py-3"><span className="w-6 text-xs text-muted-foreground">0{index + 1}</span><Avatar name={row.name} size="sm" /><span className="flex-1 text-sm font-medium">{row.name}</span><span className="hidden text-xs text-muted-foreground sm:block">{row.closed}</span><span className="text-sm font-semibold">{row.revenue}</span><span className="w-12 text-right text-xs text-brand-teal">{row.conversion}</span></div>)}</div></section></div></>;
+  return <><PageHeader title="Reports" description="Understand conversion, team activity and monthly performance." action={<Button variant="outline" onClick={() => toast.success("Report exported as CSV") }><Download className="h-4 w-4" />Export report</Button>} /><div className="mb-5 flex flex-wrap gap-2"><Button variant="outline"><CalendarDays className="h-4 w-4" />1–31 December 2026 <ChevronDown className="h-3.5 w-3.5" /></Button><Button variant="outline"><Filter className="h-4 w-4" />All teams</Button></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><KpiCard label="Lead conversion" value="14.5%" change="2.8%" icon={Activity} tone="teal" /><KpiCard label="New leads" value="186" change="12%" icon={Users} /><KpiCard label="Revenue this month" value="₹2.4 Cr" change="8.3%" icon={CircleDollarSign} tone="gold" /><KpiCard label="Avg. response time" value="26 min" change="6 min faster" icon={Clock3} tone="blue" /></div><div className="mt-5 grid gap-5 xl:grid-cols-2"><section className="rounded-xl border border-border bg-card p-4 sm:p-5"><SectionTitle title="Monthly lead activity" /><div className="h-64"><ResponsiveContainer width="100%" height="100%"><BarChart data={[{ month: "Jul", leads: 84, converted: 12 }, { month: "Aug", leads: 92, converted: 14 }, { month: "Sep", leads: 88, converted: 13 }, { month: "Oct", leads: 118, converted: 17 }, { month: "Nov", leads: 143, converted: 20 }, { month: "Dec", leads: 186, converted: 26 }]}><CartesianGrid stroke="var(--border)" strokeDasharray="4 4" vertical={false} /><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} /><Tooltip /><Bar dataKey="leads" name="Leads" fill="var(--chart-1)" radius={[4, 4, 0, 0]} /><Bar dataKey="converted" name="Converted" fill="var(--chart-2)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div></section><section className="rounded-xl border border-border bg-card p-4 sm:p-5"><SectionTitle title="Team performance" /><div className="divide-y divide-border">{[{ name: "Priya Patel", closed: "8 deals", revenue: "₹78 L", conversion: "18%" }, { name: "Rahul Mehta", closed: "6 deals", revenue: "₹64 L", conversion: "16%" }, { name: "Amit Shah", closed: "4 deals", revenue: "₹42 L", conversion: "12%" }, { name: "Meera Joshi", closed: "3 deals", revenue: "₹28 L", conversion: "10%" }].map((row, index) => <div key={row.name} className="flex items-center gap-3 py-3"><span className="w-6 text-xs text-muted-foreground">0{index + 1}</span><Avatar name={row.name} size="sm" /><span className="flex-1 text-sm font-medium">{row.name}</span><span className="hidden text-xs text-muted-foreground sm:block">{row.closed}</span><span className="text-sm font-semibold">{row.revenue}</span><span className="w-12 text-right text-xs text-brand-teal">{row.conversion}</span></div>)}</div></section></div></>;
 }
 
 function EmptyState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return <div className="flex flex-col items-center justify-center px-6 py-12 text-center"><span className="grid h-12 w-12 place-items-center rounded-full bg-muted text-muted-foreground"><Search className="h-5 w-5" /></span><h3 className="mt-4 text-sm font-semibold">{title}</h3><p className="mt-1 max-w-sm text-xs text-muted-foreground">{description}</p>{action && <div className="mt-4">{action}</div>}</div>;
 }
 
-export function TrackDeskPage({ page }: { page: PageKey }) {
+export function TrackDeskPage({ page, title, description }: { page: PageKey; title?: string; description?: string }) {
+  if (title) return <ViewContext.Provider value={{ title, ...(description ? { description } : {}) }}><TrackDeskPage page={page} /></ViewContext.Provider>;
   if (page === "dashboard") return <DashboardPage />;
   if (page === "leads") return <LeadsPage />;
   if (page === "properties") return <PropertiesPage />;
@@ -1143,5 +1281,35 @@ export function TrackDeskLogin() {
     setOtp(digits);
     inputRefs.current[Math.min(digits.length, 5)]?.focus();
   };
-  return <div className="flex min-h-dvh items-center justify-center bg-brand-navy px-4 py-10"><div className="grid w-full max-w-5xl overflow-hidden rounded-lg border border-primary-foreground/10 bg-card shadow-2xl md:grid-cols-[0.9fr_1.1fr]"><div className="hidden flex-col justify-between bg-brand-navy p-10 text-primary-foreground md:flex"><div><span className="grid h-12 w-12 place-items-center rounded-md bg-brand-gold text-brand-navy"><Building2 className="h-6 w-6" /></span><h1 className="mt-8 text-3xl font-semibold">TrackDesk</h1><p className="mt-3 max-w-xs text-sm leading-6 text-primary-foreground/70">Your property business, organized.</p></div><div className="rounded-md border border-primary-foreground/15 bg-primary-foreground/5 p-5"><p className="text-sm leading-6">“A clear view of every conversation, project and next step.”</p><p className="mt-4 text-xs text-primary-foreground/55">Property operations for modern teams</p></div></div><div className="flex min-h-[520px] flex-col justify-center p-6 sm:p-10"><div className="mb-8 flex items-center gap-3 md:hidden"><span className="grid h-10 w-10 place-items-center rounded-md bg-brand-navy text-primary-foreground"><Building2 className="h-5 w-5" /></span><div><p className="font-semibold">TrackDesk</p><p className="text-xs text-muted-foreground">Your property business, organized.</p></div></div>{step === "mobile" ? <form onSubmit={sendOtp} className="space-y-5"><div><p className="text-xs font-semibold uppercase tracking-wide text-brand-teal">Welcome back</p><h2 className="mt-2 text-2xl font-semibold">Sign in to TrackDesk</h2><p className="mt-2 text-sm text-muted-foreground">Use your mobile number to continue to your workspace.</p></div><label className="grid gap-1.5 text-sm font-medium">Mobile number <div className="flex"><span className="flex h-10 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground">+91</span><Input className="rounded-l-none" value={mobile} onChange={(event) => setMobile(event.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="98765 43210" required /></div><span className="text-xs font-normal text-muted-foreground">Enter your 10-digit mobile number.</span></label><Button type="submit" className="h-11 w-full">Send OTP <ArrowRight className="h-4 w-4" /></Button><p className="text-center text-xs text-muted-foreground">Demo workspace · No SMS will be sent</p></form> : <form onSubmit={verify} className="space-y-6"><div><p className="text-xs font-semibold uppercase tracking-wide text-brand-teal">Secure sign in</p><h2 className="mt-2 text-2xl font-semibold">Verify your number</h2><p className="mt-2 text-sm text-muted-foreground">Enter the 6-digit OTP for +91 {mobile}</p></div><div className="flex justify-between gap-2">{Array.from({ length: 6 }, (_, index) => <Input key={index} ref={(element) => { inputRefs.current[index] = element; }} aria-label={`OTP digit ${index + 1}`} className="h-12 w-11 rounded-md text-center text-lg font-semibold sm:h-14 sm:w-14" value={otp[index] ?? ""} onChange={(event) => { const digit = event.target.value.replace(/\D/g, "").slice(-1); const next = otp.split(""); next[index] = digit; setOtp(next.join("").slice(0, 6)); if (digit) inputRefs.current[index + 1]?.focus(); }} onKeyDown={(event) => { if (event.key === "Backspace" && !otp[index]) inputRefs.current[index - 1]?.focus(); }} onPaste={index === 0 ? pasteOtp : undefined} inputMode="numeric" maxLength={1} />)}</div><div className="flex items-center justify-between text-xs"><button type="button" className="font-medium text-brand-teal hover:underline" onClick={() => { setStep("mobile"); setOtp(""); }}>Change number</button><button type="button" className="text-muted-foreground disabled:cursor-not-allowed" disabled={seconds > 0} onClick={() => { setSeconds(30); toast.success("A demo OTP is ready."); }}>{seconds > 0 ? `Resend OTP in ${seconds}s` : "Resend OTP"}</button></div><Button type="submit" className="h-11 w-full">Verify & log in <ArrowRight className="h-4 w-4" /></Button></form>}</div></div></div>;
+  return <div className="flex min-h-dvh items-center justify-center bg-primary px-4 py-10"><div className="grid w-full max-w-5xl overflow-hidden rounded-lg border border-primary-foreground/10 bg-card shadow-2xl md:grid-cols-[0.9fr_1.1fr]"><div className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground md:flex"><div><span className="grid h-12 w-12 place-items-center rounded-md bg-brand-amber text-primary"><Building2 className="h-6 w-6" /></span><h1 className="mt-8 text-3xl font-semibold">TrackDesk</h1><p className="mt-3 max-w-xs text-sm leading-6 text-primary-foreground/70">Your property business, organized.</p></div><div className="rounded-md border border-primary-foreground/15 bg-primary-foreground/5 p-5"><p className="text-sm leading-6">“A clear view of every conversation, project and next step.”</p><p className="mt-4 text-xs text-primary-foreground/55">Property operations for modern teams</p></div></div><div className="flex min-h-[520px] flex-col justify-center p-6 sm:p-10"><div className="mb-8 flex items-center gap-3 md:hidden"><span className="grid h-10 w-10 place-items-center rounded-md bg-primary text-primary-foreground"><Building2 className="h-5 w-5" /></span><div><p className="font-semibold">TrackDesk</p><p className="text-xs text-muted-foreground">Your property business, organized.</p></div></div>{step === "mobile" ? <form onSubmit={sendOtp} className="space-y-5"><div><p className="text-xs font-semibold uppercase tracking-wide text-brand-teal">Welcome back</p><h2 className="mt-2 text-2xl font-semibold">Sign in to TrackDesk</h2><p className="mt-2 text-sm text-muted-foreground">Use your mobile number to continue to your workspace.</p></div><label className="grid gap-1.5 text-sm font-medium">Mobile number <div className="flex"><span className="flex h-10 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground">+91</span><Input className="rounded-l-none" value={mobile} onChange={(event) => setMobile(event.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="98765 43210" required /></div><span className="text-xs font-normal text-muted-foreground">Enter your 10-digit mobile number.</span></label><Button type="submit" className="h-11 w-full">Send OTP <ArrowRight className="h-4 w-4" /></Button><p className="text-center text-xs text-muted-foreground">Demo workspace · No SMS will be sent</p></form> : <form onSubmit={verify} className="space-y-6"><div><p className="text-xs font-semibold uppercase tracking-wide text-brand-teal">Secure sign in</p><h2 className="mt-2 text-2xl font-semibold">Verify your number</h2><p className="mt-2 text-sm text-muted-foreground">Enter the 6-digit OTP for +91 {mobile}</p></div><div className="flex justify-between gap-2">{Array.from({ length: 6 }, (_, index) => <Input key={index} ref={(element) => { inputRefs.current[index] = element; }} aria-label={`OTP digit ${index + 1}`} className="h-12 w-11 rounded-md text-center text-lg font-semibold sm:h-14 sm:w-14" value={otp[index] ?? ""} onChange={(event) => { const digit = event.target.value.replace(/\D/g, "").slice(-1); const next = otp.split(""); next[index] = digit; setOtp(next.join("").slice(0, 6)); if (digit) inputRefs.current[index + 1]?.focus(); }} onKeyDown={(event) => { if (event.key === "Backspace" && !otp[index]) inputRefs.current[index - 1]?.focus(); }} onPaste={index === 0 ? pasteOtp : undefined} inputMode="numeric" maxLength={1} />)}</div><div className="flex items-center justify-between text-xs"><button type="button" className="font-medium text-brand-teal hover:underline" onClick={() => { setStep("mobile"); setOtp(""); }}>Change number</button><button type="button" className="text-muted-foreground disabled:cursor-not-allowed" disabled={seconds > 0} onClick={() => { setSeconds(30); toast.success("A demo OTP is ready."); }}>{seconds > 0 ? `Resend OTP in ${seconds}s` : "Resend OTP"}</button></div><Button type="submit" className="h-11 w-full">Verify & log in <ArrowRight className="h-4 w-4" /></Button></form>}</div></div></div>;
+}
+export function TrackDeskMore() {
+  const chrome = useChrome();
+  return <div className="mx-auto max-w-2xl space-y-4">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+      <div className="flex items-center gap-3"><Avatar name="Rahul Mehta" size="lg" /><div className="min-w-0 flex-1"><p className="truncate font-semibold">Rahul Mehta</p><p className="text-xs text-muted-foreground">Sales manager · +91 98765 43210</p></div></div>
+      <Button asChild variant="outline" className="mt-4 w-full"><Link to="/profile">View Profile</Link></Button>
+    </div>
+    {moreSections.map((section) => <section key={section.title} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <h2 className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{section.title}</h2>
+      <div className="divide-y divide-border">{section.items.map((item) => <Link key={item.to} to={item.to} className="flex min-h-12 items-center gap-3 px-4 text-sm hover:bg-muted"><span className="grid h-8 w-8 place-items-center rounded-lg bg-primary-soft text-primary"><item.icon className="h-[18px] w-[18px]" strokeWidth={1.75} /></span><span className="flex-1">{item.label}</span>{item.count && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{item.count}</span>}<ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>)}</div>
+    </section>)}
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <h2 className="border-b border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Settings</h2>
+      <div className="divide-y divide-border">
+        <label className="flex min-h-12 items-center gap-3 px-4 text-sm"><span className="grid h-8 w-8 place-items-center rounded-lg bg-primary-soft text-primary"><Moon className="h-[18px] w-[18px]" strokeWidth={1.75} /></span><span className="flex-1">Dark mode</span><Switch checked={chrome.dark} onCheckedChange={chrome.setDark} aria-label="Dark mode" /></label>
+        <button type="button" onClick={chrome.requestLogout} className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm text-destructive hover:bg-muted"><span className="grid h-8 w-8 place-items-center rounded-lg bg-destructive/10"><LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} /></span><span className="flex-1">Logout</span></button>
+      </div>
+    </section>
+  </div>;
+}
+
+export function TrackDeskProfile() {
+  const rows = [["Full name", "Rahul Mehta"], ["Role", "Sales manager"], ["Mobile", "+91 98765 43210"], ["Email", "rahul@trackdesk.in"], ["Branch", "Ahmedabad · South Bopal"], ["Joined", "12 March 2023"]];
+  return <><PageHeader title="Profile" description="Your account details in this workspace." />
+    <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="rounded-xl border border-border bg-card p-6 text-center shadow-sm"><div className="flex justify-center"><Avatar name="Rahul Mehta" size="lg" /></div><p className="mt-3 font-semibold">Rahul Mehta</p><p className="text-sm text-muted-foreground">Sales manager</p></div>
+      <div className="rounded-xl border border-border bg-card shadow-sm"><h2 className="border-b border-border px-5 py-3 text-sm font-semibold">Personal information</h2><dl className="grid gap-x-6 gap-y-4 p-5 sm:grid-cols-2">{rows.map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 text-sm font-medium">{value}</dd></div>)}</dl></div>
+    </div>
+  </>;
 }
