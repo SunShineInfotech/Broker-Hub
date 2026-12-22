@@ -54,11 +54,14 @@ if ($action === 'send_otp') {
         loginRespond(['status'=>'error','message'=>'Unable to create the verification code'], 500);
     }
     $otpId = (int)mysqli_insert_id($sql);
-    $sent = trackdeskSendLoginOtp($mobile, $otp);
+
+    // ---- Send OTP SMS via sendsms (type 1 = Brokerhub login) ----
+    $sent = sendsms($sql, $mobile, $otp, '', '', '', 1);
     if (!$sent['success']) {
         mysqli_query($sql, "UPDATE tbl_otp SET is_used=1 WHERE id=$otpId");
         loginRespond(['status'=>'error','message'=>$sent['message']], 502);
     }
+
     loginRespond(['status'=>'success','message'=>'Verification code sent. It expires in 5 minutes.']);
 }
 

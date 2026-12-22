@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1:3306
--- Generation Time: Dec 19, 2026 at 02:09 PM
+-- Generation Time: Dec 22, 2026 at 05:35 PM
 -- Server version: 12.3.4-MariaDB-log
 -- PHP Version: 7.2.34
 
@@ -405,9 +405,9 @@ CREATE TABLE `tbl_company` (
 --
 
 INSERT INTO `tbl_company` (`id`, `type`, `firm_name`, `number_1`, `number_2`, `whatsapp_number`, `email`, `address`, `state_id`, `city_id`, `area_id`, `pincode`, `logo`, `office_lat`, `office_lng`, `full_day_hours`, `half_day_hours`, `shift_start_time`, `late_grace_minutes`, `attendance_radius_m`, `gst_no`, `pan_no`, `rera_no`, `established_year`, `verification_status`, `verified_by`, `verified_at`, `reject_reason`, `plan_name`, `plan_expires_on`, `status`, `created_by`, `updated_by`, `created_at`, `updated_at`, `is_deleted`) VALUES
-(1, 1, 'SunShine Infotech', '8200043151', NULL, '8200043151', 'sales@sunshineinfotech.in', '606, Titanium Business Park, near Makarba, Makarba, Ahmedabad, Gujarat 380051', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 8.00, 4.00, '10:00:00', 15, 200, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, '2026-12-12 18:03:46', '2026-12-19 12:50:07', 1),
-(2, 1, 'HMSC', '9727793751', '9727793751', '9727793751', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 8.00, 4.00, '10:00:00', 15, 200, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, '2026-12-15 17:30:49', '2026-12-15 17:30:49', 1),
-(3, 2, 'ProBroker', '8511535124', NULL, NULL, 'pro@broker.com', 'GH-02, Vishnu Apprt. Near Shyamal Road, Satellite', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 8.00, 4.00, '10:00:00', 15, 200, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, '2026-12-19 08:43:04', '2026-12-19 08:50:33', 1);
+(1, 1, 'SunShine Infotech', '8200043151', NULL, '8200043151', 'sales@sunshineinfotech.in', '606, Titanium Business Park, near Makarba, Makarba, Ahmedabad, Gujarat 380051', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 8.00, 4.00, '10:00:00', 15, 200, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, '2026-12-12 18:03:46', '2026-12-22 17:08:07', 1),
+(2, 1, 'HMSC', '9727793751', '9727793751', '9727793751', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 8.00, 4.00, '10:00:00', 15, 200, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, '2026-12-15 17:30:49', '2026-12-22 17:08:21', 1),
+(3, 2, 'ProBroker', '8511535124', NULL, NULL, 'pro@broker.com', 'GH-02, Vishnu Apprt. Near Shyamal Road, Satellite', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 8.00, 4.00, '10:00:00', 15, 200, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, 1, NULL, NULL, '2026-12-19 08:43:04', '2026-12-22 17:08:14', 1);
 
 -- --------------------------------------------------------
 
@@ -474,7 +474,7 @@ INSERT INTO `tbl_company_page_permission` (`id`, `company_id`, `page_key`, `crea
 (67, 2, '/', '2026-12-15 17:30:49', 'Dashboard', 1),
 (68, 2, '/map', '2026-12-15 17:30:49', 'Map', 1),
 (69, 2, '/organization-tree', '2026-12-15 17:30:49', 'Organization Tree', 1),
-(70, 2, '/builders', '2026-12-15 17:30:49', 'Builders', 1),
+(70, 2, '/builders', '2026-12-15 17:30:49', 'Brokers & builders', 1),
 (71, 2, '/projects', '2026-12-15 17:30:49', 'Sites', 1),
 (72, 2, '/wings', '2026-12-15 17:30:49', 'Wings', 1),
 (73, 2, '/units', '2026-12-15 17:30:49', 'House Details', 1),
@@ -518,7 +518,7 @@ INSERT INTO `tbl_company_page_permission` (`id`, `company_id`, `page_key`, `crea
 (363, 2, '/how-to-use', '2026-12-17 03:19:00', 'How to Use the System', 1),
 (365, 1, '/welcome', '2026-12-17 03:19:17', 'Welcome', 1),
 (366, 2, '/welcome', '2026-12-17 03:19:17', 'Welcome', 1),
-(367, 3, '/builders', '2026-12-19 08:43:04', 'Builders', 1),
+(367, 3, '/builders', '2026-12-19 08:43:04', 'Brokers & builders', 1),
 (368, 3, '/employees', '2026-12-19 08:43:04', 'Employee', 1),
 (369, 3, '/organization-tree', '2026-12-19 08:43:04', 'Organization Tree', 1),
 (370, 3, '/projects', '2026-12-19 08:43:04', 'Sites', 1),
@@ -531,7 +531,7 @@ INSERT INTO `tbl_company_page_permission` (`id`, `company_id`, `page_key`, `crea
 (377, 3, '/todays-follow-ups', '2026-12-19 08:43:04', 'Today’s Follow-up', 1),
 (378, 3, '/amenities', '2026-12-19 08:43:04', 'Amenities', 1),
 (379, 3, '/properties', '2026-12-19 08:43:04', 'Properties', 1),
-(380, 3, '/all-properties', '2026-12-19 08:43:04', 'All Properties', 2),
+(380, 3, '/all-properties', '2026-12-19 08:43:04', 'All Properties', 1),
 (381, 3, '/lands', '2026-12-19 08:43:04', 'Lands', 1),
 (382, 3, '/my-attendance', '2026-12-19 08:43:04', 'My Attendance', 1),
 (383, 3, '/todays-attendance', '2026-12-19 08:43:04', 'Today’s Attendance', 1),
@@ -546,7 +546,7 @@ INSERT INTO `tbl_company_page_permission` (`id`, `company_id`, `page_key`, `crea
 (392, 3, '/profile', '2026-12-19 08:43:04', 'Profile', 1),
 (418, 3, '/', '2026-12-19 08:50:07', 'Dashboard', 1),
 (419, 3, '/map', '2026-12-19 08:50:07', 'Map', 1),
-(420, 3, '/companies', '2026-12-19 08:50:07', 'Companies', 2),
+(420, 3, '/companies', '2026-12-19 08:50:07', 'Companies', 1),
 (421, 3, '/customers', '2026-12-19 08:50:07', 'Customers', 1),
 (422, 3, '/follow-ups', '2026-12-19 08:50:07', 'All Follow-up', 1),
 (423, 3, '/finance-dashboard', '2026-12-19 08:50:07', 'Finance Overview', 1),
@@ -561,7 +561,19 @@ INSERT INTO `tbl_company_page_permission` (`id`, `company_id`, `page_key`, `crea
 (432, 3, '/tasks', '2026-12-19 08:50:07', 'All Task', 1),
 (433, 3, '/todos', '2026-12-19 08:50:07', 'All Todo', 1),
 (434, 3, '/lead-sources', '2026-12-19 08:50:07', 'Lead Sources', 1),
-(566, 1, '/reception', '2026-12-19 12:50:07', 'Reception', 1);
+(566, 1, '/reception', '2026-12-19 12:50:07', 'Reception', 1),
+(613, 1, '/attendance-report', '2026-12-22 17:08:07', 'Attendance Summary', 1),
+(614, 1, '/visitor-report', '2026-12-22 17:08:07', 'Visitor Report', 1),
+(615, 1, '/salary', '2026-12-22 17:08:07', 'Salary Calculation', 1),
+(658, 3, '/reception', '2026-12-22 17:08:14', 'Reception', 1),
+(660, 3, '/attendance-report', '2026-12-22 17:08:14', 'Attendance Summary', 1),
+(661, 3, '/visitor-report', '2026-12-22 17:08:14', 'Visitor Report', 1),
+(662, 3, '/salary', '2026-12-22 17:08:14', 'Salary Calculation', 1),
+(707, 2, '/reception', '2026-12-22 17:08:21', 'Reception', 1),
+(708, 2, '/all-properties', '2026-12-22 17:08:21', 'All Properties', 1),
+(709, 2, '/attendance-report', '2026-12-22 17:08:21', 'Attendance Summary', 1),
+(710, 2, '/visitor-report', '2026-12-22 17:08:21', 'Visitor Report', 1),
+(711, 2, '/salary', '2026-12-22 17:08:21', 'Salary Calculation', 1);
 
 -- --------------------------------------------------------
 
@@ -663,11 +675,11 @@ CREATE TABLE `tbl_employee` (
 --
 
 INSERT INTO `tbl_employee` (`id`, `company_id`, `role_id`, `reporting_to`, `is_owner`, `full_name`, `mobile`, `email`, `password_hash`, `otp`, `must_change_password`, `mobile_verified_at`, `photo`, `gender`, `dob`, `address`, `work_location`, `designation`, `department`, `joining_date`, `leaving_date`, `salary`, `pf_no`, `uan_no`, `esi_no`, `commission_pct`, `aadhaar_no`, `pan_no`, `bank_name`, `bank_account_no`, `bank_ifsc`, `last_login_at`, `last_login_ip`, `failed_login_count`, `locked_until`, `status`, `created_by`, `updated_by`, `created_at`, `updated_at`, `is_deleted`) VALUES
-(1, 1, 1, NULL, 1, 'Vraj', '8200043151', NULL, '4a7d1ed414474e4033ac29ccb8653d9b', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-18 18:06:14', '2405:201:2035:39b7:61fb:95b3:6581:e0dd', 0, NULL, 1, NULL, NULL, '2026-12-12 18:03:46', '2026-12-18 18:06:14', 1),
-(2, 1, 2, 1, 0, 'Ajay', '9316392980', 'sales@sunshineinfotech.in', '4a7d1ed414474e4033ac29ccb8653d9b', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-19 08:28:36', '2405:201:2035:3926:ac9f:e341:2d0b:b179', 0, NULL, 1, 1, 1, '2026-12-15 16:21:13', '2026-12-19 08:28:36', 1),
+(1, 1, 1, NULL, 1, 'Vraj', '8200043151', NULL, '4a7d1ed414474e4033ac29ccb8653d9b', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-22 16:58:28', '2405:201:2035:39b7:ed17:9d25:29d6:ac08', 0, NULL, 1, NULL, 1, '2026-12-12 18:03:46', '2026-12-22 17:08:36', 1),
+(2, 1, 2, 1, 0, 'Ajay', '9316392980', 'sales@sunshineinfotech.in', '4a7d1ed414474e4033ac29ccb8653d9b', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, '', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-19 08:28:36', '2405:201:2035:3926:ac9f:e341:2d0b:b179', 0, NULL, 1, 1, 1, '2026-12-15 16:21:13', '2026-12-22 17:08:43', 1),
 (3, 2, 1, NULL, 1, 'Harsh Pancholi', '9727793751', NULL, '4a7d1ed414474e4033ac29ccb8653d9b', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-15 17:31:20', '2405:201:2035:39b7:4d34:c26c:712:467e', 0, NULL, 1, NULL, NULL, '2026-12-15 17:30:49', '2026-12-15 17:31:20', 1),
-(4, 3, 1, NULL, 1, 'Himanshu', '9090909090', NULL, '447fb94bc6ffe1e4827d9da744a2aaad', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-19 08:43:53', '2405:201:2035:3926:ac9f:e341:2d0b:b179', 0, NULL, 1, NULL, NULL, '2026-12-19 08:43:04', '2026-12-19 08:43:53', 1),
-(5, 3, 3, 4, 0, 'Jatin', '9999988888', 'jatin@probroker.com', 'd9a9046d60f3ec4358ba9e9594d5f1a7', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, 'Senior Broker', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-19 08:53:20', '2405:201:2035:3926:ac9f:e341:2d0b:b179', 0, NULL, 1, 4, NULL, '2026-12-19 08:52:36', '2026-12-19 08:53:20', 1);
+(4, 3, 1, NULL, 1, 'Himanshu', '9090909090', NULL, 'cf12b5244051e02a36320761ed0c0cf5', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-22 17:23:24', '2405:201:2035:3926:a998:f8cc:ff88:20c2', 0, NULL, 1, NULL, NULL, '2026-12-19 08:43:04', '2026-12-22 17:23:24', 1),
+(5, 3, 3, 4, 0, 'Jatin', '9999988888', 'jatin@probroker.com', '9d0af9e42e6b99008cc3be414d622490', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL, 'Senior Broker', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-22 17:01:14', '2405:201:2035:3926:a998:f8cc:ff88:20c2', 0, NULL, 1, 4, NULL, '2026-12-19 08:52:36', '2026-12-22 17:01:14', 1);
 
 -- --------------------------------------------------------
 
@@ -693,130 +705,6 @@ CREATE TABLE `tbl_employee_permission` (
 --
 
 INSERT INTO `tbl_employee_permission` (`id`, `employee_id`, `module`, `can_view`, `can_add`, `can_edit`, `can_delete`, `can_export`, `can_transfer`, `data_scope`) VALUES
-(103, 2, '/', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(104, 2, '/amenities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(105, 2, '/areas', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(106, 2, '/attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(107, 2, '/builders', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(108, 2, '/cities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(109, 2, '/companies', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(110, 2, '/customers', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(111, 2, '/employee-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(112, 2, '/employees', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(113, 2, '/expense-categories', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(114, 2, '/expenses', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(115, 2, '/finance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(116, 2, '/finance-accounts', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(117, 2, '/finance-dashboard', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(118, 2, '/finance-statement', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(119, 2, '/follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(120, 2, '/lands', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(121, 2, '/lead-sources', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(122, 2, '/leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(123, 2, '/locations', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(124, 2, '/map', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(125, 2, '/my-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(126, 2, '/my-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(127, 2, '/my-leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(128, 2, '/notices', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(129, 2, '/notifications', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(130, 2, '/profile', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(131, 2, '/projects', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(132, 2, '/properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(133, 2, '/reports', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(134, 2, '/todays-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(135, 2, '/todays-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(136, 2, '/units', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(137, 2, '/walk-ins', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(138, 2, '/wings', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(139, 3, '/', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(140, 3, '/map', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(141, 3, '/organization-tree', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(142, 3, '/builders', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(143, 3, '/projects', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(144, 3, '/wings', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(145, 3, '/units', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(146, 3, '/walk-ins', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(147, 3, '/companies', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(148, 3, '/employees', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(149, 3, '/customers', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(150, 3, '/my-leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(151, 3, '/leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(152, 3, '/lead-sources', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(153, 3, '/my-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(154, 3, '/follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(155, 3, '/todays-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(156, 3, '/properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(157, 3, '/amenities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(158, 3, '/lands', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(159, 3, '/finance-dashboard', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(160, 3, '/finance-accounts', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(161, 3, '/finance-statement', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(162, 3, '/expense-categories', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(163, 3, '/finance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(164, 3, '/expenses', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(165, 3, '/my-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(166, 3, '/attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(167, 3, '/todays-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(168, 3, '/locations', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(169, 3, '/cities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(170, 3, '/areas', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(171, 3, '/reports', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(172, 3, '/employee-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(173, 3, '/notifications', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(174, 3, '/notices', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(175, 3, '/my-tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(176, 3, '/my-work', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(177, 3, '/tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(178, 3, '/my-todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(179, 3, '/todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(180, 3, '/profile', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(392, 2, '/all-properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(436, 2, '/how-to-use', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(437, 3, '/how-to-use', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(439, 2, '/welcome', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(440, 3, '/welcome', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(509, 4, '/builders', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(510, 4, '/employees', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(511, 4, '/organization-tree', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(512, 4, '/projects', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(513, 4, '/wings', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(514, 4, '/units', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(515, 4, '/walk-ins', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(516, 4, '/my-leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(517, 4, '/leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(518, 4, '/my-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(519, 4, '/todays-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(520, 4, '/amenities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(521, 4, '/properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(522, 4, '/lands', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(523, 4, '/my-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(524, 4, '/todays-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(525, 4, '/locations', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(526, 4, '/cities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(527, 4, '/areas', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(528, 4, '/reports', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(529, 4, '/notices', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(530, 4, '/my-todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(531, 4, '/my-tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(532, 4, '/my-work', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(533, 4, '/profile', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(534, 4, '/', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(535, 4, '/map', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(536, 4, '/customers', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(537, 4, '/follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(538, 4, '/finance-dashboard', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(539, 4, '/finance-accounts', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(540, 4, '/finance-statement', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(541, 4, '/expense-categories', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(542, 4, '/finance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(543, 4, '/expenses', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(544, 4, '/attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(545, 4, '/employee-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(546, 4, '/notifications', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(547, 4, '/tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(548, 4, '/todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(549, 4, '/lead-sources', 1, NULL, NULL, NULL, NULL, NULL, NULL),
 (550, 5, '/builders', 1, NULL, NULL, NULL, NULL, NULL, NULL),
 (551, 5, '/employees', 1, NULL, NULL, NULL, NULL, NULL, NULL),
 (552, 5, '/organization-tree', 1, NULL, NULL, NULL, NULL, NULL, NULL),
@@ -847,52 +735,200 @@ INSERT INTO `tbl_employee_permission` (`id`, `employee_id`, `module`, `can_view`
 (577, 5, '/my-todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
 (578, 5, '/todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
 (579, 5, '/profile', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(625, 1, '/', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(626, 1, '/map', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(627, 1, '/builders', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(628, 1, '/projects', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(629, 1, '/wings', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(630, 1, '/units', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(631, 1, '/walk-ins', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(632, 1, '/companies', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(633, 1, '/employees', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(634, 1, '/customers', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(635, 1, '/my-leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(636, 1, '/leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(637, 1, '/lead-sources', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(638, 1, '/my-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(639, 1, '/follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(640, 1, '/todays-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(641, 1, '/properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(642, 1, '/amenities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(643, 1, '/lands', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(644, 1, '/finance-dashboard', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(645, 1, '/finance-accounts', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(646, 1, '/finance-statement', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(647, 1, '/expense-categories', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(648, 1, '/finance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(649, 1, '/expenses', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(650, 1, '/my-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(651, 1, '/attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(652, 1, '/todays-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(653, 1, '/locations', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(654, 1, '/cities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(655, 1, '/areas', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(656, 1, '/reports', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(657, 1, '/employee-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(658, 1, '/notifications', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(659, 1, '/notices', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(660, 1, '/my-tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(661, 1, '/my-work', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(662, 1, '/tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(663, 1, '/my-todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(664, 1, '/todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(665, 1, '/profile', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(666, 1, '/organization-tree', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(667, 1, '/all-properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(668, 1, '/how-to-use', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(669, 1, '/welcome', 1, NULL, NULL, NULL, NULL, NULL, NULL),
-(670, 1, '/reception', 1, NULL, NULL, NULL, NULL, NULL, NULL);
+(720, 4, '/builders', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(721, 4, '/employees', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(722, 4, '/organization-tree', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(723, 4, '/projects', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(724, 4, '/wings', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(725, 4, '/units', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(726, 4, '/walk-ins', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(727, 4, '/my-leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(728, 4, '/leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(729, 4, '/my-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(730, 4, '/todays-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(731, 4, '/amenities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(732, 4, '/properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(733, 4, '/lands', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(734, 4, '/my-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(735, 4, '/todays-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(736, 4, '/locations', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(737, 4, '/cities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(738, 4, '/areas', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(739, 4, '/reports', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(740, 4, '/notices', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(741, 4, '/my-todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(742, 4, '/my-tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(743, 4, '/my-work', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(744, 4, '/profile', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(745, 4, '/', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(746, 4, '/map', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(747, 4, '/customers', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(748, 4, '/follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(749, 4, '/finance-dashboard', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(750, 4, '/finance-accounts', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(751, 4, '/finance-statement', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(752, 4, '/expense-categories', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(753, 4, '/finance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(754, 4, '/expenses', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(755, 4, '/attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(756, 4, '/employee-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(757, 4, '/notifications', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(758, 4, '/tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(759, 4, '/todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(760, 4, '/lead-sources', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(761, 4, '/companies', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(762, 4, '/reception', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(763, 4, '/all-properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(764, 4, '/attendance-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(765, 4, '/visitor-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(766, 4, '/salary', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(767, 3, '/', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(768, 3, '/map', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(769, 3, '/organization-tree', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(770, 3, '/builders', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(771, 3, '/projects', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(772, 3, '/wings', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(773, 3, '/units', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(774, 3, '/walk-ins', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(775, 3, '/companies', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(776, 3, '/employees', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(777, 3, '/customers', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(778, 3, '/my-leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(779, 3, '/leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(780, 3, '/lead-sources', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(781, 3, '/my-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(782, 3, '/follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(783, 3, '/todays-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(784, 3, '/properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(785, 3, '/amenities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(786, 3, '/lands', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(787, 3, '/finance-dashboard', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(788, 3, '/finance-accounts', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(789, 3, '/finance-statement', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(790, 3, '/expense-categories', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(791, 3, '/finance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(792, 3, '/expenses', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(793, 3, '/my-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(794, 3, '/attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(795, 3, '/todays-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(796, 3, '/locations', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(797, 3, '/cities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(798, 3, '/areas', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(799, 3, '/reports', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(800, 3, '/employee-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(801, 3, '/notifications', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(802, 3, '/notices', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(803, 3, '/my-tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(804, 3, '/my-work', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(805, 3, '/tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(806, 3, '/my-todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(807, 3, '/todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(808, 3, '/profile', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(809, 3, '/how-to-use', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(810, 3, '/welcome', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(811, 3, '/reception', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(812, 3, '/all-properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(813, 3, '/attendance-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(814, 3, '/visitor-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(815, 3, '/salary', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(816, 1, '/', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(817, 1, '/all-properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(818, 1, '/amenities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(819, 1, '/areas', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(820, 1, '/attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(821, 1, '/attendance-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(822, 1, '/builders', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(823, 1, '/cities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(824, 1, '/companies', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(825, 1, '/customers', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(826, 1, '/employee-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(827, 1, '/employees', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(828, 1, '/expense-categories', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(829, 1, '/expenses', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(830, 1, '/finance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(831, 1, '/finance-accounts', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(832, 1, '/finance-dashboard', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(833, 1, '/finance-statement', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(834, 1, '/follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(835, 1, '/how-to-use', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(836, 1, '/lands', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(837, 1, '/lead-sources', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(838, 1, '/leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(839, 1, '/locations', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(840, 1, '/map', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(841, 1, '/my-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(842, 1, '/my-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(843, 1, '/my-leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(844, 1, '/my-tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(845, 1, '/my-todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(846, 1, '/my-work', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(847, 1, '/notices', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(848, 1, '/notifications', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(849, 1, '/organization-tree', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(850, 1, '/profile', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(851, 1, '/projects', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(852, 1, '/properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(853, 1, '/reception', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(854, 1, '/reports', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(855, 1, '/salary', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(856, 1, '/tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(857, 1, '/todays-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(858, 1, '/todays-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(859, 1, '/todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(860, 1, '/units', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(861, 1, '/visitor-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(862, 1, '/walk-ins', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(863, 1, '/welcome', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(864, 1, '/wings', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(865, 2, '/', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(866, 2, '/all-properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(867, 2, '/amenities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(868, 2, '/areas', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(869, 2, '/attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(870, 2, '/builders', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(871, 2, '/cities', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(872, 2, '/companies', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(873, 2, '/customers', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(874, 2, '/employee-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(875, 2, '/employees', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(876, 2, '/expense-categories', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(877, 2, '/expenses', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(878, 2, '/finance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(879, 2, '/finance-accounts', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(880, 2, '/finance-dashboard', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(881, 2, '/finance-statement', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(882, 2, '/follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(883, 2, '/how-to-use', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(884, 2, '/lands', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(885, 2, '/lead-sources', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(886, 2, '/leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(887, 2, '/locations', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(888, 2, '/map', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(889, 2, '/my-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(890, 2, '/my-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(891, 2, '/my-leads', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(892, 2, '/notices', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(893, 2, '/notifications', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(894, 2, '/profile', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(895, 2, '/projects', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(896, 2, '/properties', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(897, 2, '/reports', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(898, 2, '/todays-attendance', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(899, 2, '/todays-follow-ups', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(900, 2, '/units', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(901, 2, '/walk-ins', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(902, 2, '/welcome', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(903, 2, '/wings', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(904, 2, '/organization-tree', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(905, 2, '/reception', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(906, 2, '/attendance-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(907, 2, '/visitor-report', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(908, 2, '/salary', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(909, 2, '/my-tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(910, 2, '/my-work', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(911, 2, '/tasks', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(912, 2, '/my-todos', 1, NULL, NULL, NULL, NULL, NULL, NULL),
+(913, 2, '/todos', 1, NULL, NULL, NULL, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -1470,6 +1506,13 @@ CREATE TABLE `tbl_otp` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `tbl_otp`
+--
+
+INSERT INTO `tbl_otp` (`id`, `mobile`, `purpose`, `otp_hash`, `attempts`, `is_used`, `expires_at`, `ip_address`, `created_at`) VALUES
+(2, '8200043151', 1, '$2y$10$ocobTuEosSSOZnjGUOZywu8ylX1fq7lqp6mR.FAa/NNm23QvYCbT.', 0, 1, '2026-12-22 17:02:50', '2405:201:2035:39b7:ed17:9d25:29d6:ac08', '2026-12-22 16:57:50');
+
 -- --------------------------------------------------------
 
 --
@@ -1818,7 +1861,8 @@ CREATE TABLE `tbl_site` (
 --
 
 INSERT INTO `tbl_site` (`id`, `company_id`, `company_type`, `name`, `project_type`, `property_type`, `state_id`, `city_id`, `area_id`, `address`, `map_link`, `lat`, `lng`, `total_wings`, `total_units`, `land_area`, `land_area_unit`, `launch_date`, `possession_date`, `rera_no`, `description`, `plot_document`, `site_status`, `construction_status`, `status`, `created_by`, `site_manager_employee_id`, `site_sr_engineer_employee_id`, `site_employee_id`, `updated_by`, `created_at`, `updated_at`, `is_deleted`) VALUES
-(1, 1, 1, 'Maher Homes', 1, 1, 1, 1, 5, '606, Titanium Business Park, near Makarba, Makarba, Ahmedabad, Gujarat 380051', NULL, 23.0096381, 72.4526329, 3, 30, 1250.00, NULL, '2026-12-13', '2026-12-13', 'RERA 1', NULL, '../uploadfiles/site_documents/company_1_site_new_20261213_144322_2660e3a6.png', 2, 2, 1, 1, 1, 1, 1, NULL, '2026-12-13 09:13:22', '2026-12-17 03:19:30', 1);
+(1, 1, 1, 'Maher Homes', 1, 1, 1, 1, 5, '606, Titanium Business Park, near Makarba, Makarba, Ahmedabad, Gujarat 380051', NULL, 23.0096381, 72.4526329, 3, 30, 1250.00, NULL, '2026-12-13', '2026-12-13', 'RERA 1', NULL, '../uploadfiles/site_documents/company_1_site_new_20261213_144322_2660e3a6.png', 2, 2, 1, 1, 1, 1, 1, NULL, '2026-12-13 09:13:22', '2026-12-17 03:19:30', 1),
+(2, 1, 1, 'mahet', 1, 1, 1, 1, 5, NULL, NULL, NULL, NULL, 3, 30, 2400.00, NULL, '2026-12-22', '2026-12-22', '202', NULL, 'company_1_site_new_20261222_225259_1471a897.jpg', 2, 2, 1, 1, 2, 1, 2, NULL, '2026-12-22 17:22:59', '2026-12-22 17:22:59', 1);
 
 -- --------------------------------------------------------
 
@@ -1851,7 +1895,33 @@ CREATE TABLE `tbl_site_image` (
 INSERT INTO `tbl_site_image` (`id`, `site_id`, `image_path`, `created_at`) VALUES
 (1, 1, '../uploadfiles/site_images/company_1_employee_1_site_1_20261213_144322_13ff27e6.png', '2026-12-13 09:13:22'),
 (2, 1, '../uploadfiles/site_images/company_1_employee_1_site_1_20261213_144322_c0335d6a.jpg', '2026-12-13 09:13:22'),
-(3, 1, '../uploadfiles/site_images/company_1_employee_1_site_1_20261213_144322_903af951.png', '2026-12-13 09:13:22');
+(3, 1, '../uploadfiles/site_images/company_1_employee_1_site_1_20261213_144322_903af951.png', '2026-12-13 09:13:22'),
+(4, 2, 'company_1_employee_1_site_2_20261222_225259_79b72b27.png', '2026-12-22 17:22:59');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_sms`
+--
+
+CREATE TABLE `tbl_sms` (
+  `id` int(11) NOT NULL,
+  `type` int(11) NOT NULL,
+  `message` text NOT NULL,
+  `number` varchar(15) NOT NULL,
+  `response` text DEFAULT NULL,
+  `message_url` text DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
+
+--
+-- Dumping data for table `tbl_sms`
+--
+
+INSERT INTO `tbl_sms` (`id`, `type`, `message`, `number`, `response`, `message_url`, `created_at`) VALUES
+(1, 1, 'Dear User, use 192375 for Brokerhub as your login verification code. This code is valid for 5 minutes. Powered by Sunshine Infotech. DE', '8200043151', '{\"Status\":\"Failed\",\"Code\":\"003\",\"Description\":\"Provide valid Authentic Token Key\"}', 'http://sms1.powerstext.in/http-tokenkeyapi.php?authentic-key=3338636b6465736b3130301797690211&senderid=DISSEN&route=1&number=8200043151&message=Dear%20User%2C%20use%20192375%20for%20Brokerhub%20as%20your%20login%20verification%20code.%20This%20code%20is%20valid%20for%205%20minutes.%20Powered%20by%20Sunshine%20Infotech.%20DE&templateid=1677100000000402532', '2026-12-22 16:51:57'),
+(2, 1, 'Dear User, use 353326 for Brokerhub as your login verification code. This code is valid for 5 minutes. Powered by Sunshine Infotech. DE', '8200043151', '{\"Status\":\"Failed\",\"Code\":\"003\",\"Description\":\"Provide valid Authentic Token Key\"}', 'http://sms1.powerstext.in/http-tokenkeyapi.php?authentic-key=3338636b6465736b3130301797690211&senderid=DISSEN&route=1&number=8200043151&message=Dear%20User%2C%20use%20353326%20for%20Brokerhub%20as%20your%20login%20verification%20code.%20This%20code%20is%20valid%20for%205%20minutes.%20Powered%20by%20Sunshine%20Infotech.%20DE&templateid=1677100000000402532', '2026-12-22 16:57:06'),
+(3, 1, 'Dear User, use 112842 for Brokerhub as your login verification code. This code is valid for 5 minutes. Powered by Sunshine Infotech. DE', '8200043151', '{\"Status\":\"Success\",\"Code\":\"000\",\"Credit\":1,\"Message-Id\":\"MzM5Mjc4NjM=\",\"Description\":\"Message has been Sent Successfully.\"}', 'http://sms1.powerstext.in/http-tokenkeyapi.php?authentic-key=3338747261636b6465736b3130301797690211&senderid=DISSEN&route=1&number=8200043151&message=Dear%20User%2C%20use%20112842%20for%20Brokerhub%20as%20your%20login%20verification%20code.%20This%20code%20is%20valid%20for%205%20minutes.%20Powered%20by%20Sunshine%20Infotech.%20DE&templateid=1677100000000402532', '2026-12-22 16:57:51');
 
 -- --------------------------------------------------------
 
@@ -2652,6 +2722,12 @@ ALTER TABLE `tbl_site_image`
   ADD KEY `idx_tbl_site_image_site` (`site_id`);
 
 --
+-- Indexes for table `tbl_sms`
+--
+ALTER TABLE `tbl_sms`
+  ADD PRIMARY KEY (`id`);
+
+--
 -- Indexes for table `tbl_state`
 --
 ALTER TABLE `tbl_state`
@@ -2823,7 +2899,7 @@ ALTER TABLE `tbl_company`
 -- AUTO_INCREMENT for table `tbl_company_page_permission`
 --
 ALTER TABLE `tbl_company_page_permission`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=567;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=712;
 
 --
 -- AUTO_INCREMENT for table `tbl_customer`
@@ -2841,7 +2917,7 @@ ALTER TABLE `tbl_employee`
 -- AUTO_INCREMENT for table `tbl_employee_permission`
 --
 ALTER TABLE `tbl_employee_permission`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=671;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=914;
 
 --
 -- AUTO_INCREMENT for table `tbl_employee_session`
@@ -2937,7 +3013,7 @@ ALTER TABLE `tbl_notification`
 -- AUTO_INCREMENT for table `tbl_otp`
 --
 ALTER TABLE `tbl_otp`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `tbl_property`
@@ -2979,13 +3055,19 @@ ALTER TABLE `tbl_salary_slip`
 -- AUTO_INCREMENT for table `tbl_site`
 --
 ALTER TABLE `tbl_site`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `tbl_site_image`
 --
 ALTER TABLE `tbl_site_image`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `tbl_sms`
+--
+ALTER TABLE `tbl_sms`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `tbl_state`

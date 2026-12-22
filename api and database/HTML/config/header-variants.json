@@ -1,0 +1,375 @@
+{
+  "404": [],
+  "about": [],
+  "add-property": [],
+  "agencies": [
+    [
+      6966,
+      120,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" data-bs-display=\"static\" aria-expanded=\"false\">"
+    ]
+  ],
+  "agency-details": [
+    [
+      6966,
+      120,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" data-bs-display=\"static\" aria-expanded=\"false\">"
+    ],
+    [
+      47210,
+      29,
+      "<a href=\"agency-details.php\" aria-current=\"page\">"
+    ]
+  ],
+  "agent-details": [
+    [
+      6966,
+      120,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" data-bs-display=\"static\" aria-expanded=\"false\">"
+    ],
+    [
+      46770,
+      28,
+      "<a href=\"agent-details.php\" aria-current=\"page\">"
+    ]
+  ],
+  "agents": [
+    [
+      6966,
+      120,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" data-bs-display=\"static\" aria-expanded=\"false\">"
+    ],
+    [
+      46726,
+      21,
+      "<a href=\"agents.php\" aria-current=\"page\">"
+    ]
+  ],
+  "blog": [
+    [
+      42165,
+      95,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" aria-expanded=\"false\">"
+    ],
+    [
+      42383,
+      41,
+      "<a class=\"dropdown-item\" href=\"blog.php\" aria-current=\"page\">"
+    ],
+    [
+      48519,
+      19,
+      "<a href=\"blog.php\" aria-current=\"page\">"
+    ]
+  ],
+  "blog-details": [
+    [
+      42165,
+      95,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" aria-expanded=\"false\">"
+    ],
+    [
+      42448,
+      49,
+      "<a class=\"dropdown-item\" href=\"blog-details.php\" aria-current=\"page\">"
+    ],
+    [
+      48561,
+      27,
+      "<a href=\"blog-details.php\" aria-current=\"page\">"
+    ]
+  ],
+  "compare": [
+    [
+      46395,
+      22,
+      "<a href=\"listing.php\" aria-current=\"page\">"
+    ]
+  ],
+  "contact": [
+    [
+      42535,
+      22,
+      "<a href=\"contact.php\" aria-current=\"page\">"
+    ],
+    [
+      48632,
+      22,
+      "<a href=\"contact.php\" aria-current=\"page\">"
+    ]
+  ],
+  "dashboard": [],
+  "faq": [],
+  "index": [],
+  "index-2": [],
+  "index-business": [
+    [
+      1006,
+      95,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" aria-expanded=\"false\">"
+    ],
+    [
+      1441,
+      51,
+      "<a class=\"dropdown-item\" href=\"index-business.php\" aria-current=\"page\">"
+    ],
+    [
+      44075,
+      162,
+      " <a class=\"btn btn-primary d-none d-md-inline-flex\" href=\"contact.php\">Request a consultation</a>"
+    ],
+    [
+      45877,
+      29,
+      "<a href=\"index-business.php\" aria-current=\"page\">"
+    ]
+  ],
+  "index-classic": [
+    [
+      331,
+      0,
+      " </div> </div> <div class=\"site-topbar\"> <div class=\"container\"> <ul> <li><a href=\"tel:+10000000000\"><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-phone\"></use></svg> +1 000 000 0000</a></li> <li class=\"d-none d-sm-block\"><a href=\"mailto:hello@example.com\"><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-mail\"></use></svg> hello@example.com</a></li> </ul> <ul> <li class=\"d-none d-md-block\"><span>Mon to Sat, 9am to 6pm</span></li> <li><a href=\"#\" aria-label=\"Facebook\"><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-facebook\"></use></svg></a></li><li><a href=\"#\" aria-label=\"Instagram\"><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-instagram\"></use></svg></a></li><li><a href=\"#\" aria-label=\"LinkedIn\"><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-linkedin\"></use></svg></a></li> </ul>"
+    ],
+    [
+      1006,
+      95,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" aria-expanded=\"false\">"
+    ],
+    [
+      1291,
+      50,
+      "<a class=\"dropdown-item\" href=\"index-classic.php\" aria-current=\"page\">"
+    ],
+    [
+      45773,
+      28,
+      "<a href=\"index-classic.php\" aria-current=\"page\">"
+    ]
+  ],
+  "index-compare": [
+    [
+      1006,
+      95,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" aria-expanded=\"false\">"
+    ],
+    [
+      1828,
+      50,
+      "<a class=\"dropdown-item\" href=\"index-compare.php\" aria-current=\"page\">"
+    ],
+    [
+      46150,
+      28,
+      "<a href=\"index-compare.php\" aria-current=\"page\">"
+    ]
+  ],
+  "index-compare-hero": [
+    [
+      1246,
+      64,
+      "<a class=\"dropdown-item\" href=\"index-2.php\">"
+    ],
+    [
+      1949,
+      55,
+      "<a class=\"dropdown-item\" href=\"index-compare-hero.php\" aria-current=\"page\">"
+    ],
+    [
+      5458,
+      86,
+      "<img src=\"assets/img/properties/family-house-garden.webp\" srcset=\"assets/img/properties/family-house-garden-480.webp 480w, assets/img/properties/family-house-garden-640.webp 640w, assets/img/properties/family-house-garden-800.webp 800w, assets/img/properties/family-house-garden.webp 960w\" sizes=\"280px\" alt=\"\" loading=\"lazy\">"
+    ],
+    [
+      6006,
+      84,
+      "<img src=\"assets/img/properties/modern-villa-pool.webp\" srcset=\"assets/img/properties/modern-villa-pool-480.webp 480w, assets/img/properties/modern-villa-pool-640.webp 640w, assets/img/properties/modern-villa-pool-800.webp 800w, assets/img/properties/modern-villa-pool.webp 960w\" sizes=\"280px\" alt=\"\" loading=\"lazy\">"
+    ],
+    [
+      45299,
+      42,
+      "<a href=\"index-2.php\">"
+    ],
+    [
+      45796,
+      33,
+      "<a href=\"index-compare-hero.php\" aria-current=\"page\">"
+    ]
+  ],
+  "index-map": [
+    [
+      1006,
+      95,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" aria-expanded=\"false\">"
+    ],
+    [
+      1672,
+      46,
+      "<a class=\"dropdown-item\" href=\"index-map.php\" aria-current=\"page\">"
+    ],
+    [
+      46040,
+      24,
+      "<a href=\"index-map.php\" aria-current=\"page\">"
+    ]
+  ],
+  "index-map-bar": [
+    [
+      1006,
+      95,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" aria-expanded=\"false\">"
+    ],
+    [
+      1740,
+      50,
+      "<a class=\"dropdown-item\" href=\"index-map-bar.php\" aria-current=\"page\">"
+    ],
+    [
+      46085,
+      28,
+      "<a href=\"index-map-bar.php\" aria-current=\"page\">"
+    ]
+  ],
+  "index-modern": [
+    [
+      1006,
+      95,
+      " <button type=\"button\" class=\"dropdown-toggle active\" data-bs-toggle=\"dropdown\" aria-expanded=\"false\">"
+    ],
+    [
+      1367,
+      49,
+      "<a class=\"dropdown-item\" href=\"index-modern.php\" aria-current=\"page\">"
+    ],
+    [
+      45826,
+      27,
+      "<a href=\"index-modern.php\" aria-current=\"page\">"
+    ]
+  ],
+  "index-rtl": [],
+  "index-spotlight": [
+    [
+      1246,
+      64,
+      "<a class=\"dropdown-item\" href=\"index-2.php\">"
+    ],
+    [
+      1634,
+      52,
+      "<a class=\"dropdown-item\" href=\"index-spotlight.php\" aria-current=\"page\">"
+    ],
+    [
+      5458,
+      86,
+      "<img src=\"assets/img/properties/family-house-garden.webp\" srcset=\"assets/img/properties/family-house-garden-480.webp 480w, assets/img/properties/family-house-garden-640.webp 640w, assets/img/properties/family-house-garden-800.webp 800w, assets/img/properties/family-house-garden.webp 960w\" sizes=\"280px\" alt=\"\" loading=\"lazy\">"
+    ],
+    [
+      6006,
+      84,
+      "<img src=\"assets/img/properties/modern-villa-pool.webp\" srcset=\"assets/img/properties/modern-villa-pool-480.webp 480w, assets/img/properties/modern-villa-pool-640.webp 640w, assets/img/properties/modern-villa-pool-800.webp 800w, assets/img/properties/modern-villa-pool.webp 960w\" sizes=\"280px\" alt=\"\" loading=\"lazy\">"
+    ],
+    [
+      45299,
+      42,
+      "<a href=\"index-2.php\">"
+    ],
+    [
+      45573,
+      30,
+      "<a href=\"index-spotlight.php\" aria-current=\"page\">"
+    ]
+  ],
+  "index-swiper": [
+    [
+      1246,
+      64,
+      "<a class=\"dropdown-item\" href=\"index-2.php\">"
+    ],
+    [
+      1561,
+      49,
+      "<a class=\"dropdown-item\" href=\"index-swiper.php\" aria-current=\"page\">"
+    ],
+    [
+      1634,
+      52,
+      "<a class=\"dropdown-item\" href=\"index-spotlight.php\" aria-current=\"page\">"
+    ],
+    [
+      5458,
+      86,
+      "<img src=\"assets/img/properties/family-house-garden.webp\" srcset=\"assets/img/properties/family-house-garden-480.webp 480w, assets/img/properties/family-house-garden-640.webp 640w, assets/img/properties/family-house-garden-800.webp 800w, assets/img/properties/family-house-garden.webp 960w\" sizes=\"280px\" alt=\"\" loading=\"lazy\">"
+    ],
+    [
+      6006,
+      84,
+      "<img src=\"assets/img/properties/modern-villa-pool.webp\" srcset=\"assets/img/properties/modern-villa-pool-480.webp 480w, assets/img/properties/modern-villa-pool-640.webp 640w, assets/img/properties/modern-villa-pool-800.webp 800w, assets/img/properties/modern-villa-pool.webp 960w\" sizes=\"280px\" alt=\"\" loading=\"lazy\">"
+    ],
+    [
+      45299,
+      42,
+      "<a href=\"index-2.php\">"
+    ],
+    [
+      45522,
+      27,
+      "<a href=\"index-swiper.php\" aria-current=\"page\">"
+    ],
+    [
+      45573,
+      30,
+      "<a href=\"index-spotlight.php\" aria-current=\"page\">"
+    ]
+  ],
+  "index-video": [
+    [
+      1246,
+      64,
+      "<a class=\"dropdown-item\" href=\"index-2.php\">"
+    ],
+    [
+      2037,
+      48,
+      "<a class=\"dropdown-item\" href=\"index-video.php\" aria-current=\"page\">"
+    ],
+    [
+      45299,
+      42,
+      "<a href=\"index-2.php\">"
+    ],
+    [
+      45862,
+      26,
+      "<a href=\"index-video.php\" aria-current=\"page\">"
+    ]
+  ],
+  "listing": [
+    [
+      46395,
+      22,
+      "<a href=\"listing.php\" aria-current=\"page\">"
+    ]
+  ],
+  "listing-map": [
+    [
+      46395,
+      22,
+      "<a href=\"listing.php\" aria-current=\"page\">"
+    ]
+  ],
+  "login": [],
+  "my-properties": [],
+  "pricing": [],
+  "privacy": [],
+  "profile": [],
+  "property-details": [
+    [
+      46395,
+      22,
+      "<a href=\"listing.php\" aria-current=\"page\">"
+    ]
+  ],
+  "register": [],
+  "terms": [],
+  "wishlist": []
+}
