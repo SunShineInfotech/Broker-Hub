@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { TrackDeskPage, trackDeskMeta } from "../components/trackdesk-app";
+import { trackDeskMeta } from "../components/trackdesk-app";
+import { HouseDetailsPage } from "@/components/wing-pages";
 
 export const Route = createFileRoute("/units")({
-  head: () => ({ meta: trackDeskMeta("House Numbers", "House Numbers in TrackDesk, your property business workspace.") }),
-  component: () => <TrackDeskPage page="units" title="House Numbers" />,
+  head: () => ({ meta: trackDeskMeta("House Details", "House Details in TrackDesk, your property business workspace.") }),
+  component: HouseDetailsPage,
 });

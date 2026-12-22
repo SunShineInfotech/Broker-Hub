@@ -10,45 +10,93 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AllPropertiesRouteImport } from './routes/all-properties'
+import { Route as AmenitiesRouteImport } from './routes/amenities'
 import { Route as AreasRouteImport } from './routes/areas'
 import { Route as AttendanceRouteImport } from './routes/attendance'
+import { Route as AttendanceReportRouteImport } from './routes/attendance-report'
 import { Route as BuildersRouteImport } from './routes/builders'
 import { Route as CitiesRouteImport } from './routes/cities'
+import { Route as CompaniesRouteImport } from './routes/companies'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as EmployeeReportRouteImport } from './routes/employee-report'
 import { Route as EmployeesRouteImport } from './routes/employees'
 import { Route as ExpenseCategoriesRouteImport } from './routes/expense-categories'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as FinanceRouteImport } from './routes/finance'
+import { Route as FinanceAccountsRouteImport } from './routes/finance-accounts'
+import { Route as FinanceDashboardRouteImport } from './routes/finance-dashboard'
 import { Route as FinanceReportRouteImport } from './routes/finance-report'
+import { Route as FinanceStatementRouteImport } from './routes/finance-statement'
 import { Route as FollowUpsRouteImport } from './routes/follow-ups'
+import { Route as HowToUseRouteImport } from './routes/how-to-use'
 import { Route as LandsRouteImport } from './routes/lands'
+import { Route as LeadSourcesRouteImport } from './routes/lead-sources'
 import { Route as LeadsRouteImport } from './routes/leads'
 import { Route as LocationsRouteImport } from './routes/locations'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MapRouteImport } from './routes/map'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as MyAttendanceRouteImport } from './routes/my-attendance'
 import { Route as MyFollowUpsRouteImport } from './routes/my-follow-ups'
 import { Route as MyLeadsRouteImport } from './routes/my-leads'
 import { Route as MyTasksRouteImport } from './routes/my-tasks'
 import { Route as MyTodosRouteImport } from './routes/my-todos'
+import { Route as MyWorkRouteImport } from './routes/my-work'
 import { Route as NoticesRouteImport } from './routes/notices'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as OrganizationTreeRouteImport } from './routes/organization-tree'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PropertiesRouteImport } from './routes/properties'
+import { Route as ReceptionRouteImport } from './routes/reception'
 import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as SalaryRouteImport } from './routes/salary'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as TodaysAttendanceRouteImport } from './routes/todays-attendance'
 import { Route as TodaysFollowUpsRouteImport } from './routes/todays-follow-ups'
 import { Route as TodosRouteImport } from './routes/todos'
 import { Route as UnitsRouteImport } from './routes/units'
+import { Route as VisitorReportRouteImport } from './routes/visitor-report'
 import { Route as WalkInsRouteImport } from './routes/walk-ins'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as WingsRouteImport } from './routes/wings'
+import { Route as AmenitiesNewRouteImport } from './routes/amenities.new'
+import { Route as CompaniesNewRouteImport } from './routes/companies.new'
+import { Route as EmployeesNewRouteImport } from './routes/employees.new'
+import { Route as NoticesNewRouteImport } from './routes/notices.new'
+import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
+import { Route as ProjectsNewRouteImport } from './routes/projects.new'
+import { Route as PropertiesNewRouteImport } from './routes/properties.new'
+import { Route as TasksIdRouteImport } from './routes/tasks.$id'
+import { Route as TasksNewRouteImport } from './routes/tasks.new'
+import { Route as TodosNewRouteImport } from './routes/todos.new'
+import { Route as WingsNewRouteImport } from './routes/wings.new'
+import { Route as AmenitiesIdEditRouteImport } from './routes/amenities.$id.edit'
+import { Route as CompaniesIdEditRouteImport } from './routes/companies.$id.edit'
+import { Route as EmployeesIdEditRouteImport } from './routes/employees.$id.edit'
+import { Route as NoticesIdEditRouteImport } from './routes/notices.$id.edit'
+import { Route as ProjectsIdIndexRouteImport } from './routes/projects.$id.index'
+import { Route as ProjectsIdEditRouteImport } from './routes/projects.$id.edit'
+import { Route as PropertiesIdEditRouteImport } from './routes/properties.$id.edit'
+import { Route as TasksIdEditRouteImport } from './routes/tasks.$id.edit'
+import { Route as WingsIdEditRouteImport } from './routes/wings.$id.edit'
+import { Route as ProjectsIdUnitsUnitIdRouteImport } from './routes/projects.$id.units.$unitId'
+import { Route as ProjectsIdWingsWingIdRouteImport } from './routes/projects.$id.wings.$wingId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllPropertiesRoute = AllPropertiesRouteImport.update({
+  id: '/all-properties',
+  path: '/all-properties',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AmenitiesRoute = AmenitiesRouteImport.update({
+  id: '/amenities',
+  path: '/amenities',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AreasRoute = AreasRouteImport.update({
@@ -61,6 +109,11 @@ const AttendanceRoute = AttendanceRouteImport.update({
   path: '/attendance',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AttendanceReportRoute = AttendanceReportRouteImport.update({
+  id: '/attendance-report',
+  path: '/attendance-report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BuildersRoute = BuildersRouteImport.update({
   id: '/builders',
   path: '/builders',
@@ -69,6 +122,11 @@ const BuildersRoute = BuildersRouteImport.update({
 const CitiesRoute = CitiesRouteImport.update({
   id: '/cities',
   path: '/cities',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompaniesRoute = CompaniesRouteImport.update({
+  id: '/companies',
+  path: '/companies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CustomersRoute = CustomersRouteImport.update({
@@ -101,9 +159,24 @@ const FinanceRoute = FinanceRouteImport.update({
   path: '/finance',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FinanceAccountsRoute = FinanceAccountsRouteImport.update({
+  id: '/finance-accounts',
+  path: '/finance-accounts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinanceDashboardRoute = FinanceDashboardRouteImport.update({
+  id: '/finance-dashboard',
+  path: '/finance-dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FinanceReportRoute = FinanceReportRouteImport.update({
   id: '/finance-report',
   path: '/finance-report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinanceStatementRoute = FinanceStatementRouteImport.update({
+  id: '/finance-statement',
+  path: '/finance-statement',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FollowUpsRoute = FollowUpsRouteImport.update({
@@ -111,9 +184,19 @@ const FollowUpsRoute = FollowUpsRouteImport.update({
   path: '/follow-ups',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HowToUseRoute = HowToUseRouteImport.update({
+  id: '/how-to-use',
+  path: '/how-to-use',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LandsRoute = LandsRouteImport.update({
   id: '/lands',
   path: '/lands',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeadSourcesRoute = LeadSourcesRouteImport.update({
+  id: '/lead-sources',
+  path: '/lead-sources',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LeadsRoute = LeadsRouteImport.update({
@@ -129,6 +212,11 @@ const LocationsRoute = LocationsRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapRoute = MapRouteImport.update({
+  id: '/map',
+  path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoreRoute = MoreRouteImport.update({
@@ -161,6 +249,11 @@ const MyTodosRoute = MyTodosRouteImport.update({
   path: '/my-todos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyWorkRoute = MyWorkRouteImport.update({
+  id: '/my-work',
+  path: '/my-work',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NoticesRoute = NoticesRouteImport.update({
   id: '/notices',
   path: '/notices',
@@ -169,6 +262,11 @@ const NoticesRoute = NoticesRouteImport.update({
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizationTreeRoute = OrganizationTreeRouteImport.update({
+  id: '/organization-tree',
+  path: '/organization-tree',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -186,9 +284,19 @@ const PropertiesRoute = PropertiesRouteImport.update({
   path: '/properties',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReceptionRoute = ReceptionRouteImport.update({
+  id: '/reception',
+  path: '/reception',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SalaryRoute = SalaryRouteImport.update({
+  id: '/salary',
+  path: '/salary',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TasksRoute = TasksRouteImport.update({
@@ -216,9 +324,19 @@ const UnitsRoute = UnitsRouteImport.update({
   path: '/units',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VisitorReportRoute = VisitorReportRouteImport.update({
+  id: '/visitor-report',
+  path: '/visitor-report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WalkInsRoute = WalkInsRouteImport.update({
   id: '/walk-ins',
   path: '/walk-ins',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WingsRoute = WingsRouteImport.update({
@@ -226,276 +344,628 @@ const WingsRoute = WingsRouteImport.update({
   path: '/wings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AmenitiesNewRoute = AmenitiesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AmenitiesRoute,
+} as any)
+const CompaniesNewRoute = CompaniesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => CompaniesRoute,
+} as any)
+const EmployeesNewRoute = EmployeesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => EmployeesRoute,
+} as any)
+const NoticesNewRoute = NoticesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => NoticesRoute,
+} as any)
+const ProjectsIdRoute = ProjectsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ProjectsRoute,
+} as any)
+const ProjectsNewRoute = ProjectsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => ProjectsRoute,
+} as any)
+const PropertiesNewRoute = PropertiesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => PropertiesRoute,
+} as any)
+const TasksIdRoute = TasksIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => TasksRoute,
+} as any)
+const TasksNewRoute = TasksNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => TasksRoute,
+} as any)
+const TodosNewRoute = TodosNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => TodosRoute,
+} as any)
+const WingsNewRoute = WingsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => WingsRoute,
+} as any)
+const AmenitiesIdEditRoute = AmenitiesIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => AmenitiesRoute,
+} as any)
+const CompaniesIdEditRoute = CompaniesIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => CompaniesRoute,
+} as any)
+const EmployeesIdEditRoute = EmployeesIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => EmployeesRoute,
+} as any)
+const NoticesIdEditRoute = NoticesIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => NoticesRoute,
+} as any)
+const ProjectsIdIndexRoute = ProjectsIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProjectsIdRoute,
+} as any)
+const ProjectsIdEditRoute = ProjectsIdEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => ProjectsIdRoute,
+} as any)
+const PropertiesIdEditRoute = PropertiesIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => PropertiesRoute,
+} as any)
+const TasksIdEditRoute = TasksIdEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => TasksIdRoute,
+} as any)
+const WingsIdEditRoute = WingsIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => WingsRoute,
+} as any)
+const ProjectsIdUnitsUnitIdRoute = ProjectsIdUnitsUnitIdRouteImport.update({
+  id: '/units/$unitId',
+  path: '/units/$unitId',
+  getParentRoute: () => ProjectsIdRoute,
+} as any)
+const ProjectsIdWingsWingIdRoute = ProjectsIdWingsWingIdRouteImport.update({
+  id: '/wings/$wingId',
+  path: '/wings/$wingId',
+  getParentRoute: () => ProjectsIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/all-properties': typeof AllPropertiesRoute
+  '/amenities': typeof AmenitiesRouteWithChildren
   '/areas': typeof AreasRoute
   '/attendance': typeof AttendanceRoute
+  '/attendance-report': typeof AttendanceReportRoute
   '/builders': typeof BuildersRoute
   '/cities': typeof CitiesRoute
+  '/companies': typeof CompaniesRouteWithChildren
   '/customers': typeof CustomersRoute
   '/employee-report': typeof EmployeeReportRoute
-  '/employees': typeof EmployeesRoute
+  '/employees': typeof EmployeesRouteWithChildren
   '/expense-categories': typeof ExpenseCategoriesRoute
   '/expenses': typeof ExpensesRoute
   '/finance': typeof FinanceRoute
+  '/finance-accounts': typeof FinanceAccountsRoute
+  '/finance-dashboard': typeof FinanceDashboardRoute
   '/finance-report': typeof FinanceReportRoute
+  '/finance-statement': typeof FinanceStatementRoute
   '/follow-ups': typeof FollowUpsRoute
+  '/how-to-use': typeof HowToUseRoute
   '/lands': typeof LandsRoute
+  '/lead-sources': typeof LeadSourcesRoute
   '/leads': typeof LeadsRoute
   '/locations': typeof LocationsRoute
   '/login': typeof LoginRoute
+  '/map': typeof MapRoute
   '/more': typeof MoreRoute
   '/my-attendance': typeof MyAttendanceRoute
   '/my-follow-ups': typeof MyFollowUpsRoute
   '/my-leads': typeof MyLeadsRoute
   '/my-tasks': typeof MyTasksRoute
   '/my-todos': typeof MyTodosRoute
-  '/notices': typeof NoticesRoute
+  '/my-work': typeof MyWorkRoute
+  '/notices': typeof NoticesRouteWithChildren
   '/notifications': typeof NotificationsRoute
+  '/organization-tree': typeof OrganizationTreeRoute
   '/profile': typeof ProfileRoute
-  '/projects': typeof ProjectsRoute
-  '/properties': typeof PropertiesRoute
+  '/projects': typeof ProjectsRouteWithChildren
+  '/properties': typeof PropertiesRouteWithChildren
+  '/reception': typeof ReceptionRoute
   '/reports': typeof ReportsRoute
-  '/tasks': typeof TasksRoute
+  '/salary': typeof SalaryRoute
+  '/tasks': typeof TasksRouteWithChildren
   '/todays-attendance': typeof TodaysAttendanceRoute
   '/todays-follow-ups': typeof TodaysFollowUpsRoute
-  '/todos': typeof TodosRoute
+  '/todos': typeof TodosRouteWithChildren
   '/units': typeof UnitsRoute
+  '/visitor-report': typeof VisitorReportRoute
   '/walk-ins': typeof WalkInsRoute
-  '/wings': typeof WingsRoute
+  '/welcome': typeof WelcomeRoute
+  '/wings': typeof WingsRouteWithChildren
+  '/amenities/new': typeof AmenitiesNewRoute
+  '/companies/new': typeof CompaniesNewRoute
+  '/employees/new': typeof EmployeesNewRoute
+  '/notices/new': typeof NoticesNewRoute
+  '/projects/$id': typeof ProjectsIdRouteWithChildren
+  '/projects/new': typeof ProjectsNewRoute
+  '/properties/new': typeof PropertiesNewRoute
+  '/tasks/$id': typeof TasksIdRouteWithChildren
+  '/tasks/new': typeof TasksNewRoute
+  '/todos/new': typeof TodosNewRoute
+  '/wings/new': typeof WingsNewRoute
+  '/amenities/$id/edit': typeof AmenitiesIdEditRoute
+  '/companies/$id/edit': typeof CompaniesIdEditRoute
+  '/employees/$id/edit': typeof EmployeesIdEditRoute
+  '/notices/$id/edit': typeof NoticesIdEditRoute
+  '/projects/$id/edit': typeof ProjectsIdEditRoute
+  '/properties/$id/edit': typeof PropertiesIdEditRoute
+  '/tasks/$id/edit': typeof TasksIdEditRoute
+  '/wings/$id/edit': typeof WingsIdEditRoute
+  '/projects/$id/': typeof ProjectsIdIndexRoute
+  '/projects/$id/units/$unitId': typeof ProjectsIdUnitsUnitIdRoute
+  '/projects/$id/wings/$wingId': typeof ProjectsIdWingsWingIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/all-properties': typeof AllPropertiesRoute
+  '/amenities': typeof AmenitiesRouteWithChildren
   '/areas': typeof AreasRoute
   '/attendance': typeof AttendanceRoute
+  '/attendance-report': typeof AttendanceReportRoute
   '/builders': typeof BuildersRoute
   '/cities': typeof CitiesRoute
+  '/companies': typeof CompaniesRouteWithChildren
   '/customers': typeof CustomersRoute
   '/employee-report': typeof EmployeeReportRoute
-  '/employees': typeof EmployeesRoute
+  '/employees': typeof EmployeesRouteWithChildren
   '/expense-categories': typeof ExpenseCategoriesRoute
   '/expenses': typeof ExpensesRoute
   '/finance': typeof FinanceRoute
+  '/finance-accounts': typeof FinanceAccountsRoute
+  '/finance-dashboard': typeof FinanceDashboardRoute
   '/finance-report': typeof FinanceReportRoute
+  '/finance-statement': typeof FinanceStatementRoute
   '/follow-ups': typeof FollowUpsRoute
+  '/how-to-use': typeof HowToUseRoute
   '/lands': typeof LandsRoute
+  '/lead-sources': typeof LeadSourcesRoute
   '/leads': typeof LeadsRoute
   '/locations': typeof LocationsRoute
   '/login': typeof LoginRoute
+  '/map': typeof MapRoute
   '/more': typeof MoreRoute
   '/my-attendance': typeof MyAttendanceRoute
   '/my-follow-ups': typeof MyFollowUpsRoute
   '/my-leads': typeof MyLeadsRoute
   '/my-tasks': typeof MyTasksRoute
   '/my-todos': typeof MyTodosRoute
-  '/notices': typeof NoticesRoute
+  '/my-work': typeof MyWorkRoute
+  '/notices': typeof NoticesRouteWithChildren
   '/notifications': typeof NotificationsRoute
+  '/organization-tree': typeof OrganizationTreeRoute
   '/profile': typeof ProfileRoute
-  '/projects': typeof ProjectsRoute
-  '/properties': typeof PropertiesRoute
+  '/projects': typeof ProjectsRouteWithChildren
+  '/properties': typeof PropertiesRouteWithChildren
+  '/reception': typeof ReceptionRoute
   '/reports': typeof ReportsRoute
-  '/tasks': typeof TasksRoute
+  '/salary': typeof SalaryRoute
+  '/tasks': typeof TasksRouteWithChildren
   '/todays-attendance': typeof TodaysAttendanceRoute
   '/todays-follow-ups': typeof TodaysFollowUpsRoute
-  '/todos': typeof TodosRoute
+  '/todos': typeof TodosRouteWithChildren
   '/units': typeof UnitsRoute
+  '/visitor-report': typeof VisitorReportRoute
   '/walk-ins': typeof WalkInsRoute
-  '/wings': typeof WingsRoute
+  '/welcome': typeof WelcomeRoute
+  '/wings': typeof WingsRouteWithChildren
+  '/amenities/new': typeof AmenitiesNewRoute
+  '/companies/new': typeof CompaniesNewRoute
+  '/employees/new': typeof EmployeesNewRoute
+  '/notices/new': typeof NoticesNewRoute
+  '/projects/new': typeof ProjectsNewRoute
+  '/properties/new': typeof PropertiesNewRoute
+  '/tasks/$id': typeof TasksIdRouteWithChildren
+  '/tasks/new': typeof TasksNewRoute
+  '/todos/new': typeof TodosNewRoute
+  '/wings/new': typeof WingsNewRoute
+  '/amenities/$id/edit': typeof AmenitiesIdEditRoute
+  '/companies/$id/edit': typeof CompaniesIdEditRoute
+  '/employees/$id/edit': typeof EmployeesIdEditRoute
+  '/notices/$id/edit': typeof NoticesIdEditRoute
+  '/projects/$id/edit': typeof ProjectsIdEditRoute
+  '/properties/$id/edit': typeof PropertiesIdEditRoute
+  '/tasks/$id/edit': typeof TasksIdEditRoute
+  '/wings/$id/edit': typeof WingsIdEditRoute
+  '/projects/$id': typeof ProjectsIdIndexRoute
+  '/projects/$id/units/$unitId': typeof ProjectsIdUnitsUnitIdRoute
+  '/projects/$id/wings/$wingId': typeof ProjectsIdWingsWingIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/all-properties': typeof AllPropertiesRoute
+  '/amenities': typeof AmenitiesRouteWithChildren
   '/areas': typeof AreasRoute
   '/attendance': typeof AttendanceRoute
+  '/attendance-report': typeof AttendanceReportRoute
   '/builders': typeof BuildersRoute
   '/cities': typeof CitiesRoute
+  '/companies': typeof CompaniesRouteWithChildren
   '/customers': typeof CustomersRoute
   '/employee-report': typeof EmployeeReportRoute
-  '/employees': typeof EmployeesRoute
+  '/employees': typeof EmployeesRouteWithChildren
   '/expense-categories': typeof ExpenseCategoriesRoute
   '/expenses': typeof ExpensesRoute
   '/finance': typeof FinanceRoute
+  '/finance-accounts': typeof FinanceAccountsRoute
+  '/finance-dashboard': typeof FinanceDashboardRoute
   '/finance-report': typeof FinanceReportRoute
+  '/finance-statement': typeof FinanceStatementRoute
   '/follow-ups': typeof FollowUpsRoute
+  '/how-to-use': typeof HowToUseRoute
   '/lands': typeof LandsRoute
+  '/lead-sources': typeof LeadSourcesRoute
   '/leads': typeof LeadsRoute
   '/locations': typeof LocationsRoute
   '/login': typeof LoginRoute
+  '/map': typeof MapRoute
   '/more': typeof MoreRoute
   '/my-attendance': typeof MyAttendanceRoute
   '/my-follow-ups': typeof MyFollowUpsRoute
   '/my-leads': typeof MyLeadsRoute
   '/my-tasks': typeof MyTasksRoute
   '/my-todos': typeof MyTodosRoute
-  '/notices': typeof NoticesRoute
+  '/my-work': typeof MyWorkRoute
+  '/notices': typeof NoticesRouteWithChildren
   '/notifications': typeof NotificationsRoute
+  '/organization-tree': typeof OrganizationTreeRoute
   '/profile': typeof ProfileRoute
-  '/projects': typeof ProjectsRoute
-  '/properties': typeof PropertiesRoute
+  '/projects': typeof ProjectsRouteWithChildren
+  '/properties': typeof PropertiesRouteWithChildren
+  '/reception': typeof ReceptionRoute
   '/reports': typeof ReportsRoute
-  '/tasks': typeof TasksRoute
+  '/salary': typeof SalaryRoute
+  '/tasks': typeof TasksRouteWithChildren
   '/todays-attendance': typeof TodaysAttendanceRoute
   '/todays-follow-ups': typeof TodaysFollowUpsRoute
-  '/todos': typeof TodosRoute
+  '/todos': typeof TodosRouteWithChildren
   '/units': typeof UnitsRoute
+  '/visitor-report': typeof VisitorReportRoute
   '/walk-ins': typeof WalkInsRoute
-  '/wings': typeof WingsRoute
+  '/welcome': typeof WelcomeRoute
+  '/wings': typeof WingsRouteWithChildren
+  '/amenities/new': typeof AmenitiesNewRoute
+  '/companies/new': typeof CompaniesNewRoute
+  '/employees/new': typeof EmployeesNewRoute
+  '/notices/new': typeof NoticesNewRoute
+  '/projects/$id': typeof ProjectsIdRouteWithChildren
+  '/projects/new': typeof ProjectsNewRoute
+  '/properties/new': typeof PropertiesNewRoute
+  '/tasks/$id': typeof TasksIdRouteWithChildren
+  '/tasks/new': typeof TasksNewRoute
+  '/todos/new': typeof TodosNewRoute
+  '/wings/new': typeof WingsNewRoute
+  '/amenities/$id/edit': typeof AmenitiesIdEditRoute
+  '/companies/$id/edit': typeof CompaniesIdEditRoute
+  '/employees/$id/edit': typeof EmployeesIdEditRoute
+  '/notices/$id/edit': typeof NoticesIdEditRoute
+  '/projects/$id/edit': typeof ProjectsIdEditRoute
+  '/properties/$id/edit': typeof PropertiesIdEditRoute
+  '/tasks/$id/edit': typeof TasksIdEditRoute
+  '/wings/$id/edit': typeof WingsIdEditRoute
+  '/projects/$id/': typeof ProjectsIdIndexRoute
+  '/projects/$id/units/$unitId': typeof ProjectsIdUnitsUnitIdRoute
+  '/projects/$id/wings/$wingId': typeof ProjectsIdWingsWingIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/all-properties'
+    | '/amenities'
     | '/areas'
     | '/attendance'
+    | '/attendance-report'
     | '/builders'
     | '/cities'
+    | '/companies'
     | '/customers'
     | '/employee-report'
     | '/employees'
     | '/expense-categories'
     | '/expenses'
     | '/finance'
+    | '/finance-accounts'
+    | '/finance-dashboard'
     | '/finance-report'
+    | '/finance-statement'
     | '/follow-ups'
+    | '/how-to-use'
     | '/lands'
+    | '/lead-sources'
     | '/leads'
     | '/locations'
     | '/login'
+    | '/map'
     | '/more'
     | '/my-attendance'
     | '/my-follow-ups'
     | '/my-leads'
     | '/my-tasks'
     | '/my-todos'
+    | '/my-work'
     | '/notices'
     | '/notifications'
+    | '/organization-tree'
     | '/profile'
     | '/projects'
     | '/properties'
+    | '/reception'
     | '/reports'
+    | '/salary'
     | '/tasks'
     | '/todays-attendance'
     | '/todays-follow-ups'
     | '/todos'
     | '/units'
+    | '/visitor-report'
     | '/walk-ins'
+    | '/welcome'
     | '/wings'
+    | '/amenities/new'
+    | '/companies/new'
+    | '/employees/new'
+    | '/notices/new'
+    | '/projects/$id'
+    | '/projects/new'
+    | '/properties/new'
+    | '/tasks/$id'
+    | '/tasks/new'
+    | '/todos/new'
+    | '/wings/new'
+    | '/amenities/$id/edit'
+    | '/companies/$id/edit'
+    | '/employees/$id/edit'
+    | '/notices/$id/edit'
+    | '/projects/$id/edit'
+    | '/properties/$id/edit'
+    | '/tasks/$id/edit'
+    | '/wings/$id/edit'
+    | '/projects/$id/'
+    | '/projects/$id/units/$unitId'
+    | '/projects/$id/wings/$wingId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/all-properties'
+    | '/amenities'
     | '/areas'
     | '/attendance'
+    | '/attendance-report'
     | '/builders'
     | '/cities'
+    | '/companies'
     | '/customers'
     | '/employee-report'
     | '/employees'
     | '/expense-categories'
     | '/expenses'
     | '/finance'
+    | '/finance-accounts'
+    | '/finance-dashboard'
     | '/finance-report'
+    | '/finance-statement'
     | '/follow-ups'
+    | '/how-to-use'
     | '/lands'
+    | '/lead-sources'
     | '/leads'
     | '/locations'
     | '/login'
+    | '/map'
     | '/more'
     | '/my-attendance'
     | '/my-follow-ups'
     | '/my-leads'
     | '/my-tasks'
     | '/my-todos'
+    | '/my-work'
     | '/notices'
     | '/notifications'
+    | '/organization-tree'
     | '/profile'
     | '/projects'
     | '/properties'
+    | '/reception'
     | '/reports'
+    | '/salary'
     | '/tasks'
     | '/todays-attendance'
     | '/todays-follow-ups'
     | '/todos'
     | '/units'
+    | '/visitor-report'
     | '/walk-ins'
+    | '/welcome'
     | '/wings'
+    | '/amenities/new'
+    | '/companies/new'
+    | '/employees/new'
+    | '/notices/new'
+    | '/projects/new'
+    | '/properties/new'
+    | '/tasks/$id'
+    | '/tasks/new'
+    | '/todos/new'
+    | '/wings/new'
+    | '/amenities/$id/edit'
+    | '/companies/$id/edit'
+    | '/employees/$id/edit'
+    | '/notices/$id/edit'
+    | '/projects/$id/edit'
+    | '/properties/$id/edit'
+    | '/tasks/$id/edit'
+    | '/wings/$id/edit'
+    | '/projects/$id'
+    | '/projects/$id/units/$unitId'
+    | '/projects/$id/wings/$wingId'
   id:
     | '__root__'
     | '/'
+    | '/all-properties'
+    | '/amenities'
     | '/areas'
     | '/attendance'
+    | '/attendance-report'
     | '/builders'
     | '/cities'
+    | '/companies'
     | '/customers'
     | '/employee-report'
     | '/employees'
     | '/expense-categories'
     | '/expenses'
     | '/finance'
+    | '/finance-accounts'
+    | '/finance-dashboard'
     | '/finance-report'
+    | '/finance-statement'
     | '/follow-ups'
+    | '/how-to-use'
     | '/lands'
+    | '/lead-sources'
     | '/leads'
     | '/locations'
     | '/login'
+    | '/map'
     | '/more'
     | '/my-attendance'
     | '/my-follow-ups'
     | '/my-leads'
     | '/my-tasks'
     | '/my-todos'
+    | '/my-work'
     | '/notices'
     | '/notifications'
+    | '/organization-tree'
     | '/profile'
     | '/projects'
     | '/properties'
+    | '/reception'
     | '/reports'
+    | '/salary'
     | '/tasks'
     | '/todays-attendance'
     | '/todays-follow-ups'
     | '/todos'
     | '/units'
+    | '/visitor-report'
     | '/walk-ins'
+    | '/welcome'
     | '/wings'
+    | '/amenities/new'
+    | '/companies/new'
+    | '/employees/new'
+    | '/notices/new'
+    | '/projects/$id'
+    | '/projects/new'
+    | '/properties/new'
+    | '/tasks/$id'
+    | '/tasks/new'
+    | '/todos/new'
+    | '/wings/new'
+    | '/amenities/$id/edit'
+    | '/companies/$id/edit'
+    | '/employees/$id/edit'
+    | '/notices/$id/edit'
+    | '/projects/$id/edit'
+    | '/properties/$id/edit'
+    | '/tasks/$id/edit'
+    | '/wings/$id/edit'
+    | '/projects/$id/'
+    | '/projects/$id/units/$unitId'
+    | '/projects/$id/wings/$wingId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AllPropertiesRoute: typeof AllPropertiesRoute
+  AmenitiesRoute: typeof AmenitiesRouteWithChildren
   AreasRoute: typeof AreasRoute
   AttendanceRoute: typeof AttendanceRoute
+  AttendanceReportRoute: typeof AttendanceReportRoute
   BuildersRoute: typeof BuildersRoute
   CitiesRoute: typeof CitiesRoute
+  CompaniesRoute: typeof CompaniesRouteWithChildren
   CustomersRoute: typeof CustomersRoute
   EmployeeReportRoute: typeof EmployeeReportRoute
-  EmployeesRoute: typeof EmployeesRoute
+  EmployeesRoute: typeof EmployeesRouteWithChildren
   ExpenseCategoriesRoute: typeof ExpenseCategoriesRoute
   ExpensesRoute: typeof ExpensesRoute
   FinanceRoute: typeof FinanceRoute
+  FinanceAccountsRoute: typeof FinanceAccountsRoute
+  FinanceDashboardRoute: typeof FinanceDashboardRoute
   FinanceReportRoute: typeof FinanceReportRoute
+  FinanceStatementRoute: typeof FinanceStatementRoute
   FollowUpsRoute: typeof FollowUpsRoute
+  HowToUseRoute: typeof HowToUseRoute
   LandsRoute: typeof LandsRoute
+  LeadSourcesRoute: typeof LeadSourcesRoute
   LeadsRoute: typeof LeadsRoute
   LocationsRoute: typeof LocationsRoute
   LoginRoute: typeof LoginRoute
+  MapRoute: typeof MapRoute
   MoreRoute: typeof MoreRoute
   MyAttendanceRoute: typeof MyAttendanceRoute
   MyFollowUpsRoute: typeof MyFollowUpsRoute
   MyLeadsRoute: typeof MyLeadsRoute
   MyTasksRoute: typeof MyTasksRoute
   MyTodosRoute: typeof MyTodosRoute
-  NoticesRoute: typeof NoticesRoute
+  MyWorkRoute: typeof MyWorkRoute
+  NoticesRoute: typeof NoticesRouteWithChildren
   NotificationsRoute: typeof NotificationsRoute
+  OrganizationTreeRoute: typeof OrganizationTreeRoute
   ProfileRoute: typeof ProfileRoute
-  ProjectsRoute: typeof ProjectsRoute
-  PropertiesRoute: typeof PropertiesRoute
+  ProjectsRoute: typeof ProjectsRouteWithChildren
+  PropertiesRoute: typeof PropertiesRouteWithChildren
+  ReceptionRoute: typeof ReceptionRoute
   ReportsRoute: typeof ReportsRoute
-  TasksRoute: typeof TasksRoute
+  SalaryRoute: typeof SalaryRoute
+  TasksRoute: typeof TasksRouteWithChildren
   TodaysAttendanceRoute: typeof TodaysAttendanceRoute
   TodaysFollowUpsRoute: typeof TodaysFollowUpsRoute
-  TodosRoute: typeof TodosRoute
+  TodosRoute: typeof TodosRouteWithChildren
   UnitsRoute: typeof UnitsRoute
+  VisitorReportRoute: typeof VisitorReportRoute
   WalkInsRoute: typeof WalkInsRoute
-  WingsRoute: typeof WingsRoute
+  WelcomeRoute: typeof WelcomeRoute
+  WingsRoute: typeof WingsRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -505,6 +975,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/all-properties': {
+      id: '/all-properties'
+      path: '/all-properties'
+      fullPath: '/all-properties'
+      preLoaderRoute: typeof AllPropertiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/amenities': {
+      id: '/amenities'
+      path: '/amenities'
+      fullPath: '/amenities'
+      preLoaderRoute: typeof AmenitiesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/areas': {
@@ -521,6 +1005,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AttendanceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/attendance-report': {
+      id: '/attendance-report'
+      path: '/attendance-report'
+      fullPath: '/attendance-report'
+      preLoaderRoute: typeof AttendanceReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/builders': {
       id: '/builders'
       path: '/builders'
@@ -533,6 +1024,13 @@ declare module '@tanstack/react-router' {
       path: '/cities'
       fullPath: '/cities'
       preLoaderRoute: typeof CitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/companies': {
+      id: '/companies'
+      path: '/companies'
+      fullPath: '/companies'
+      preLoaderRoute: typeof CompaniesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/customers': {
@@ -577,11 +1075,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FinanceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/finance-accounts': {
+      id: '/finance-accounts'
+      path: '/finance-accounts'
+      fullPath: '/finance-accounts'
+      preLoaderRoute: typeof FinanceAccountsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finance-dashboard': {
+      id: '/finance-dashboard'
+      path: '/finance-dashboard'
+      fullPath: '/finance-dashboard'
+      preLoaderRoute: typeof FinanceDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/finance-report': {
       id: '/finance-report'
       path: '/finance-report'
       fullPath: '/finance-report'
       preLoaderRoute: typeof FinanceReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finance-statement': {
+      id: '/finance-statement'
+      path: '/finance-statement'
+      fullPath: '/finance-statement'
+      preLoaderRoute: typeof FinanceStatementRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/follow-ups': {
@@ -591,11 +1110,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FollowUpsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/how-to-use': {
+      id: '/how-to-use'
+      path: '/how-to-use'
+      fullPath: '/how-to-use'
+      preLoaderRoute: typeof HowToUseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lands': {
       id: '/lands'
       path: '/lands'
       fullPath: '/lands'
       preLoaderRoute: typeof LandsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lead-sources': {
+      id: '/lead-sources'
+      path: '/lead-sources'
+      fullPath: '/lead-sources'
+      preLoaderRoute: typeof LeadSourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/leads': {
@@ -617,6 +1150,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/map': {
+      id: '/map'
+      path: '/map'
+      fullPath: '/map'
+      preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/more': {
@@ -661,6 +1201,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MyTodosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/my-work': {
+      id: '/my-work'
+      path: '/my-work'
+      fullPath: '/my-work'
+      preLoaderRoute: typeof MyWorkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/notices': {
       id: '/notices'
       path: '/notices'
@@ -673,6 +1220,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organization-tree': {
+      id: '/organization-tree'
+      path: '/organization-tree'
+      fullPath: '/organization-tree'
+      preLoaderRoute: typeof OrganizationTreeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -696,11 +1250,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PropertiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reception': {
+      id: '/reception'
+      path: '/reception'
+      fullPath: '/reception'
+      preLoaderRoute: typeof ReceptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reports': {
       id: '/reports'
       path: '/reports'
       fullPath: '/reports'
       preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salary': {
+      id: '/salary'
+      path: '/salary'
+      fullPath: '/salary'
+      preLoaderRoute: typeof SalaryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tasks': {
@@ -738,11 +1306,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnitsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/visitor-report': {
+      id: '/visitor-report'
+      path: '/visitor-report'
+      fullPath: '/visitor-report'
+      preLoaderRoute: typeof VisitorReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/walk-ins': {
       id: '/walk-ins'
       path: '/walk-ins'
       fullPath: '/walk-ins'
       preLoaderRoute: typeof WalkInsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wings': {
@@ -752,46 +1334,362 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/amenities/new': {
+      id: '/amenities/new'
+      path: '/new'
+      fullPath: '/amenities/new'
+      preLoaderRoute: typeof AmenitiesNewRouteImport
+      parentRoute: typeof AmenitiesRoute
+    }
+    '/companies/new': {
+      id: '/companies/new'
+      path: '/new'
+      fullPath: '/companies/new'
+      preLoaderRoute: typeof CompaniesNewRouteImport
+      parentRoute: typeof CompaniesRoute
+    }
+    '/employees/new': {
+      id: '/employees/new'
+      path: '/new'
+      fullPath: '/employees/new'
+      preLoaderRoute: typeof EmployeesNewRouteImport
+      parentRoute: typeof EmployeesRoute
+    }
+    '/notices/new': {
+      id: '/notices/new'
+      path: '/new'
+      fullPath: '/notices/new'
+      preLoaderRoute: typeof NoticesNewRouteImport
+      parentRoute: typeof NoticesRoute
+    }
+    '/projects/$id': {
+      id: '/projects/$id'
+      path: '/$id'
+      fullPath: '/projects/$id'
+      preLoaderRoute: typeof ProjectsIdRouteImport
+      parentRoute: typeof ProjectsRoute
+    }
+    '/projects/new': {
+      id: '/projects/new'
+      path: '/new'
+      fullPath: '/projects/new'
+      preLoaderRoute: typeof ProjectsNewRouteImport
+      parentRoute: typeof ProjectsRoute
+    }
+    '/properties/new': {
+      id: '/properties/new'
+      path: '/new'
+      fullPath: '/properties/new'
+      preLoaderRoute: typeof PropertiesNewRouteImport
+      parentRoute: typeof PropertiesRoute
+    }
+    '/tasks/$id': {
+      id: '/tasks/$id'
+      path: '/$id'
+      fullPath: '/tasks/$id'
+      preLoaderRoute: typeof TasksIdRouteImport
+      parentRoute: typeof TasksRoute
+    }
+    '/tasks/new': {
+      id: '/tasks/new'
+      path: '/new'
+      fullPath: '/tasks/new'
+      preLoaderRoute: typeof TasksNewRouteImport
+      parentRoute: typeof TasksRoute
+    }
+    '/todos/new': {
+      id: '/todos/new'
+      path: '/new'
+      fullPath: '/todos/new'
+      preLoaderRoute: typeof TodosNewRouteImport
+      parentRoute: typeof TodosRoute
+    }
+    '/wings/new': {
+      id: '/wings/new'
+      path: '/new'
+      fullPath: '/wings/new'
+      preLoaderRoute: typeof WingsNewRouteImport
+      parentRoute: typeof WingsRoute
+    }
+    '/amenities/$id/edit': {
+      id: '/amenities/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/amenities/$id/edit'
+      preLoaderRoute: typeof AmenitiesIdEditRouteImport
+      parentRoute: typeof AmenitiesRoute
+    }
+    '/companies/$id/edit': {
+      id: '/companies/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/companies/$id/edit'
+      preLoaderRoute: typeof CompaniesIdEditRouteImport
+      parentRoute: typeof CompaniesRoute
+    }
+    '/employees/$id/edit': {
+      id: '/employees/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/employees/$id/edit'
+      preLoaderRoute: typeof EmployeesIdEditRouteImport
+      parentRoute: typeof EmployeesRoute
+    }
+    '/notices/$id/edit': {
+      id: '/notices/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/notices/$id/edit'
+      preLoaderRoute: typeof NoticesIdEditRouteImport
+      parentRoute: typeof NoticesRoute
+    }
+    '/projects/$id/': {
+      id: '/projects/$id/'
+      path: '/'
+      fullPath: '/projects/$id/'
+      preLoaderRoute: typeof ProjectsIdIndexRouteImport
+      parentRoute: typeof ProjectsIdRoute
+    }
+    '/projects/$id/edit': {
+      id: '/projects/$id/edit'
+      path: '/edit'
+      fullPath: '/projects/$id/edit'
+      preLoaderRoute: typeof ProjectsIdEditRouteImport
+      parentRoute: typeof ProjectsIdRoute
+    }
+    '/properties/$id/edit': {
+      id: '/properties/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/properties/$id/edit'
+      preLoaderRoute: typeof PropertiesIdEditRouteImport
+      parentRoute: typeof PropertiesRoute
+    }
+    '/tasks/$id/edit': {
+      id: '/tasks/$id/edit'
+      path: '/edit'
+      fullPath: '/tasks/$id/edit'
+      preLoaderRoute: typeof TasksIdEditRouteImport
+      parentRoute: typeof TasksIdRoute
+    }
+    '/wings/$id/edit': {
+      id: '/wings/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/wings/$id/edit'
+      preLoaderRoute: typeof WingsIdEditRouteImport
+      parentRoute: typeof WingsRoute
+    }
+    '/projects/$id/units/$unitId': {
+      id: '/projects/$id/units/$unitId'
+      path: '/units/$unitId'
+      fullPath: '/projects/$id/units/$unitId'
+      preLoaderRoute: typeof ProjectsIdUnitsUnitIdRouteImport
+      parentRoute: typeof ProjectsIdRoute
+    }
+    '/projects/$id/wings/$wingId': {
+      id: '/projects/$id/wings/$wingId'
+      path: '/wings/$wingId'
+      fullPath: '/projects/$id/wings/$wingId'
+      preLoaderRoute: typeof ProjectsIdWingsWingIdRouteImport
+      parentRoute: typeof ProjectsIdRoute
+    }
   }
 }
 
+interface AmenitiesRouteChildren {
+  AmenitiesNewRoute: typeof AmenitiesNewRoute
+  AmenitiesIdEditRoute: typeof AmenitiesIdEditRoute
+}
+
+const AmenitiesRouteChildren: AmenitiesRouteChildren = {
+  AmenitiesNewRoute: AmenitiesNewRoute,
+  AmenitiesIdEditRoute: AmenitiesIdEditRoute,
+}
+
+const AmenitiesRouteWithChildren = AmenitiesRoute._addFileChildren(
+  AmenitiesRouteChildren,
+)
+
+interface CompaniesRouteChildren {
+  CompaniesNewRoute: typeof CompaniesNewRoute
+  CompaniesIdEditRoute: typeof CompaniesIdEditRoute
+}
+
+const CompaniesRouteChildren: CompaniesRouteChildren = {
+  CompaniesNewRoute: CompaniesNewRoute,
+  CompaniesIdEditRoute: CompaniesIdEditRoute,
+}
+
+const CompaniesRouteWithChildren = CompaniesRoute._addFileChildren(
+  CompaniesRouteChildren,
+)
+
+interface EmployeesRouteChildren {
+  EmployeesNewRoute: typeof EmployeesNewRoute
+  EmployeesIdEditRoute: typeof EmployeesIdEditRoute
+}
+
+const EmployeesRouteChildren: EmployeesRouteChildren = {
+  EmployeesNewRoute: EmployeesNewRoute,
+  EmployeesIdEditRoute: EmployeesIdEditRoute,
+}
+
+const EmployeesRouteWithChildren = EmployeesRoute._addFileChildren(
+  EmployeesRouteChildren,
+)
+
+interface NoticesRouteChildren {
+  NoticesNewRoute: typeof NoticesNewRoute
+  NoticesIdEditRoute: typeof NoticesIdEditRoute
+}
+
+const NoticesRouteChildren: NoticesRouteChildren = {
+  NoticesNewRoute: NoticesNewRoute,
+  NoticesIdEditRoute: NoticesIdEditRoute,
+}
+
+const NoticesRouteWithChildren =
+  NoticesRoute._addFileChildren(NoticesRouteChildren)
+
+interface ProjectsIdRouteChildren {
+  ProjectsIdEditRoute: typeof ProjectsIdEditRoute
+  ProjectsIdIndexRoute: typeof ProjectsIdIndexRoute
+  ProjectsIdUnitsUnitIdRoute: typeof ProjectsIdUnitsUnitIdRoute
+  ProjectsIdWingsWingIdRoute: typeof ProjectsIdWingsWingIdRoute
+}
+
+const ProjectsIdRouteChildren: ProjectsIdRouteChildren = {
+  ProjectsIdEditRoute: ProjectsIdEditRoute,
+  ProjectsIdIndexRoute: ProjectsIdIndexRoute,
+  ProjectsIdUnitsUnitIdRoute: ProjectsIdUnitsUnitIdRoute,
+  ProjectsIdWingsWingIdRoute: ProjectsIdWingsWingIdRoute,
+}
+
+const ProjectsIdRouteWithChildren = ProjectsIdRoute._addFileChildren(
+  ProjectsIdRouteChildren,
+)
+
+interface ProjectsRouteChildren {
+  ProjectsIdRoute: typeof ProjectsIdRouteWithChildren
+  ProjectsNewRoute: typeof ProjectsNewRoute
+}
+
+const ProjectsRouteChildren: ProjectsRouteChildren = {
+  ProjectsIdRoute: ProjectsIdRouteWithChildren,
+  ProjectsNewRoute: ProjectsNewRoute,
+}
+
+const ProjectsRouteWithChildren = ProjectsRoute._addFileChildren(
+  ProjectsRouteChildren,
+)
+
+interface PropertiesRouteChildren {
+  PropertiesNewRoute: typeof PropertiesNewRoute
+  PropertiesIdEditRoute: typeof PropertiesIdEditRoute
+}
+
+const PropertiesRouteChildren: PropertiesRouteChildren = {
+  PropertiesNewRoute: PropertiesNewRoute,
+  PropertiesIdEditRoute: PropertiesIdEditRoute,
+}
+
+const PropertiesRouteWithChildren = PropertiesRoute._addFileChildren(
+  PropertiesRouteChildren,
+)
+
+interface TasksIdRouteChildren {
+  TasksIdEditRoute: typeof TasksIdEditRoute
+}
+
+const TasksIdRouteChildren: TasksIdRouteChildren = {
+  TasksIdEditRoute: TasksIdEditRoute,
+}
+
+const TasksIdRouteWithChildren =
+  TasksIdRoute._addFileChildren(TasksIdRouteChildren)
+
+interface TasksRouteChildren {
+  TasksIdRoute: typeof TasksIdRouteWithChildren
+  TasksNewRoute: typeof TasksNewRoute
+}
+
+const TasksRouteChildren: TasksRouteChildren = {
+  TasksIdRoute: TasksIdRouteWithChildren,
+  TasksNewRoute: TasksNewRoute,
+}
+
+const TasksRouteWithChildren = TasksRoute._addFileChildren(TasksRouteChildren)
+
+interface TodosRouteChildren {
+  TodosNewRoute: typeof TodosNewRoute
+}
+
+const TodosRouteChildren: TodosRouteChildren = {
+  TodosNewRoute: TodosNewRoute,
+}
+
+const TodosRouteWithChildren = TodosRoute._addFileChildren(TodosRouteChildren)
+
+interface WingsRouteChildren {
+  WingsNewRoute: typeof WingsNewRoute
+  WingsIdEditRoute: typeof WingsIdEditRoute
+}
+
+const WingsRouteChildren: WingsRouteChildren = {
+  WingsNewRoute: WingsNewRoute,
+  WingsIdEditRoute: WingsIdEditRoute,
+}
+
+const WingsRouteWithChildren = WingsRoute._addFileChildren(WingsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AllPropertiesRoute: AllPropertiesRoute,
+  AmenitiesRoute: AmenitiesRouteWithChildren,
   AreasRoute: AreasRoute,
   AttendanceRoute: AttendanceRoute,
+  AttendanceReportRoute: AttendanceReportRoute,
   BuildersRoute: BuildersRoute,
   CitiesRoute: CitiesRoute,
+  CompaniesRoute: CompaniesRouteWithChildren,
   CustomersRoute: CustomersRoute,
   EmployeeReportRoute: EmployeeReportRoute,
-  EmployeesRoute: EmployeesRoute,
+  EmployeesRoute: EmployeesRouteWithChildren,
   ExpenseCategoriesRoute: ExpenseCategoriesRoute,
   ExpensesRoute: ExpensesRoute,
   FinanceRoute: FinanceRoute,
+  FinanceAccountsRoute: FinanceAccountsRoute,
+  FinanceDashboardRoute: FinanceDashboardRoute,
   FinanceReportRoute: FinanceReportRoute,
+  FinanceStatementRoute: FinanceStatementRoute,
   FollowUpsRoute: FollowUpsRoute,
+  HowToUseRoute: HowToUseRoute,
   LandsRoute: LandsRoute,
+  LeadSourcesRoute: LeadSourcesRoute,
   LeadsRoute: LeadsRoute,
   LocationsRoute: LocationsRoute,
   LoginRoute: LoginRoute,
+  MapRoute: MapRoute,
   MoreRoute: MoreRoute,
   MyAttendanceRoute: MyAttendanceRoute,
   MyFollowUpsRoute: MyFollowUpsRoute,
   MyLeadsRoute: MyLeadsRoute,
   MyTasksRoute: MyTasksRoute,
   MyTodosRoute: MyTodosRoute,
-  NoticesRoute: NoticesRoute,
+  MyWorkRoute: MyWorkRoute,
+  NoticesRoute: NoticesRouteWithChildren,
   NotificationsRoute: NotificationsRoute,
+  OrganizationTreeRoute: OrganizationTreeRoute,
   ProfileRoute: ProfileRoute,
-  ProjectsRoute: ProjectsRoute,
-  PropertiesRoute: PropertiesRoute,
+  ProjectsRoute: ProjectsRouteWithChildren,
+  PropertiesRoute: PropertiesRouteWithChildren,
+  ReceptionRoute: ReceptionRoute,
   ReportsRoute: ReportsRoute,
-  TasksRoute: TasksRoute,
+  SalaryRoute: SalaryRoute,
+  TasksRoute: TasksRouteWithChildren,
   TodaysAttendanceRoute: TodaysAttendanceRoute,
   TodaysFollowUpsRoute: TodaysFollowUpsRoute,
-  TodosRoute: TodosRoute,
+  TodosRoute: TodosRouteWithChildren,
   UnitsRoute: UnitsRoute,
+  VisitorReportRoute: VisitorReportRoute,
   WalkInsRoute: WalkInsRoute,
-  WingsRoute: WingsRoute,
+  WelcomeRoute: WelcomeRoute,
+  WingsRoute: WingsRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

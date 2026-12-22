@@ -10,7 +10,23 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  vite: {
+    // base: "/brokerhub/build_v1/",
+    server: { host: "127.0.0.1", port: 3000, strictPort: true },
+  },
   tanstackStart: {
+    // Generate a framework-owned static shell so Apache can serve this app
+    // without needing the Nitro server process at runtime.
+    spa: {
+      enabled: true,
+      prerender: {
+        outputPath: "/index.html",
+        crawlLinks: false,
+        // Keep useful content visible before client hydration and make the
+        // static shell identify itself as the public login entry point.
+        headers: { "x-robots-tag": "noindex" },
+      },
+    },
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },

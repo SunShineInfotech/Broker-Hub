@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { TrackDeskPage, trackDeskMeta } from "../components/trackdesk-app";
+import { Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
+import { PropertiesPage } from "@/components/property-pages";
 
-export const Route = createFileRoute("/properties")({
-  head: () => ({ meta: trackDeskMeta("Properties", "Manage Properties in TrackDesk, your property business workspace.") }),
-  component: () => <TrackDeskPage page="properties" />,
-});
+function PropertiesRoute() {
+  const pathname = useRouterState({ select: (router) => router.location.pathname });
+  return pathname === "/properties" ? <PropertiesPage /> : <Outlet />;
+}
+
+export const Route = createFileRoute("/properties")({ component: PropertiesRoute });

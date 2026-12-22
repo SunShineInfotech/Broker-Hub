@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { TrackDeskShell } from "../components/trackdesk-app";
 import { Toaster } from "../components/ui/sonner";
+import { ApiLoadingIndicator } from "../components/ui/api-loading-indicator";
+import faviconUrl from "../logo/faviocn.png";
 
 function NotFoundComponent() {
   return (
@@ -99,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: faviconUrl, type: "image/png" },
     ],
   }),
   shellComponent: RootShell,
@@ -114,7 +116,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         {children}
         <Scripts />
       </body>
@@ -132,6 +134,8 @@ function RootComponent() {
         <Outlet />
       </TrackDeskShell>
       <Toaster />
+      <ApiLoadingIndicator />
     </QueryClientProvider>
   );
 }
+
