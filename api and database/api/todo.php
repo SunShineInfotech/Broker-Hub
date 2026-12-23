@@ -1,20 +1,207 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
-require_once __DIR__ . '/employee_hierarchy.php';
-function todoRespond($data,$code=200){http_response_code($code);logResponse('todo',$data);echo json_encode($data,JSON_UNESCAPED_UNICODE);mysqli_close($GLOBALS['sql']);exit;}
-function todoInt($value){return filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;}
-$post=json_decode(file_get_contents('php://input'),true);logRequest('todo',is_array($post)?$post:[]);if(!is_array($post))todoRespond(['status'=>'error','message'=>'JSON object required'],400);
-$type=(int)($post['type']??0);$companyId=todoInt($post['company_id']??null);$actorId=todoInt($post['employee_id']??null);$id=todoInt($post['id']??null);
-if(!$companyId||!$actorId)todoRespond(['status'=>'error','message'=>'Valid employee and company session required'],401);
-$actorQuery=mysqli_query($sql,"SELECT e.id,e.role_id,e.is_owner FROM tbl_employee e JOIN tbl_company c ON c.id=e.company_id WHERE e.id=$actorId AND e.company_id=$companyId AND e.status=1 AND e.is_deleted=1 AND c.status=1 AND c.is_deleted=1 LIMIT 1");$actor=$actorQuery?mysqli_fetch_assoc($actorQuery):null;
-if(!$actor)todoRespond(['status'=>'error','message'=>'Employee or company is inactive. Sign in again.'],401);
-$roleId=(int)$actor['role_id'];$permQuery=mysqli_query($sql,"SELECT can_view,can_add,can_edit,can_delete FROM tbl_role_permission WHERE role_id=$roleId AND module='todos' LIMIT 1");$perm=$permQuery?mysqli_fetch_assoc($permQuery):null;$owner=(int)$actor['is_owner']===1;
-$canView=$owner||(int)($perm['can_view']??0)===1;$canAdd=$owner||(int)($perm['can_add']??0)===1;$canEdit=$owner||(int)($perm['can_edit']??0)===1;$canDelete=$owner||(int)($perm['can_delete']??0)===1;
-if($type===6){todoRespond(['status'=>'success','data'=>employeeHierarchyList($sql,$companyId,$actorId)]);}
-if($type===3){$scope=(string)($post['scope']??'mine');$where="t.company_id=$companyId AND t.is_deleted IN (0,1)";if($scope==='mine')$where.=" AND t.employee_id=$actorId";elseif($scope==='all'){$selected=todoInt($post['filter_employee_id']??null);$where.=" AND ".employeeHierarchySql($sql,$companyId,$actorId,'t.employee_id',$selected);}elseif($scope!=='all')todoRespond(['status'=>'error','message'=>'Unknown todo list scope'],400);$result=mysqli_query($sql,"SELECT t.*,e.full_name AS employee_name,c.full_name AS creator_name FROM tbl_todo t JOIN tbl_employee e ON e.id=t.employee_id LEFT JOIN tbl_employee c ON c.id=t.created_by WHERE $where ORDER BY (t.todo_status=1) DESC,t.due_at,t.created_at DESC");if(!$result){logError('todo',mysqli_error($sql));todoRespond(['status'=>'error','message'=>'Unable to load todos'],500);}$rows=[];while($row=mysqli_fetch_assoc($result))$rows[]=$row;todoRespond(['status'=>'success','data'=>$rows,'total'=>count($rows),'can_add'=>$canAdd,'can_edit'=>$canEdit,'can_delete'=>$canDelete,'can_view_all'=>$canView,'employees'=>employeeHierarchyList($sql,$companyId,$actorId)]);}
-if($type===1){if(!$canAdd)todoRespond(['status'=>'error','message'=>'You do not have permission to add todos'],403);$title=trim((string)($post['title']??''));$notes=trim((string)($post['notes']??''));$due=trim((string)($post['due_at']??''));$reminder=trim((string)($post['reminder_at']??''));if($title===''||mb_strlen($title)>200)todoRespond(['status'=>'error','message'=>'Todo title is required and must be under 200 characters'],400);$due=$due===''?null:str_replace('T',' ',$due);$reminder=$reminder===''?null:str_replace('T',' ',$reminder);if(($due!==null&&strtotime($due)===false)||($reminder!==null&&strtotime($reminder)===false))todoRespond(['status'=>'error','message'=>'Enter valid due and reminder dates'],400);$title=mysqli_real_escape_string($sql,$title);$notes=mysqli_real_escape_string($sql,$notes);$dueSql=$due===null?'NULL':"'".mysqli_real_escape_string($sql,$due)."'";$reminderSql=$reminder===null?'NULL':"'".mysqli_real_escape_string($sql,$reminder)."'";if(!mysqli_query($sql,"INSERT INTO tbl_todo(company_id,employee_id,title,notes,due_at,reminder_at,todo_status,status,created_by,is_deleted) VALUES($companyId,$actorId,'$title','$notes',$dueSql,$reminderSql,1,1,$actorId,1)")){logError('todo',mysqli_error($sql));todoRespond(['status'=>'error','message'=>'Unable to save todo'],500);}todoRespond(['status'=>'success','message'=>'Todo added','data'=>['id'=>mysqli_insert_id($sql)]);}
-if($type===2){if(!$id)todoRespond(['status'=>'error','message'=>'Valid todo id required'],400);$title=trim((string)($post['title']??''));$notes=trim((string)($post['notes']??''));$due=trim((string)($post['due_at']??''));$reminder=trim((string)($post['reminder_at']??''));$recordQuery=mysqli_query($sql,"SELECT employee_id,created_by FROM tbl_todo WHERE id=$id AND company_id=$companyId AND is_deleted IN (0,1) LIMIT 1");$record=$recordQuery?mysqli_fetch_assoc($recordQuery):null;if(!$record)todoRespond(['status'=>'error','message'=>'Todo not found'],404);if(!$canEdit&&(int)$record['created_by']!==$actorId)todoRespond(['status'=>'error','message'=>'Only the todo creator or an authorized manager can edit it'],403);if($title===''||mb_strlen($title)>200)todoRespond(['status'=>'error','message'=>'Todo title is required and must be under 200 characters'],400);$title=mysqli_real_escape_string($sql,$title);$notes=mysqli_real_escape_string($sql,$notes);$due=$due===''?null:str_replace('T',' ',$due);$reminder=$reminder===''?null:str_replace('T',' ',$reminder);if(($due!==null&&strtotime($due)===false)||($reminder!==null&&strtotime($reminder)===false))todoRespond(['status'=>'error','message'=>'Enter valid due and reminder dates'],400);$dueSql=$due===null?'NULL':"'".mysqli_real_escape_string($sql,$due)."'";$reminderSql=$reminder===null?'NULL':"'".mysqli_real_escape_string($sql,$reminder)."'";if(!mysqli_query($sql,"UPDATE tbl_todo SET title='$title',notes='$notes',due_at=$dueSql,reminder_at=$reminderSql,updated_by=$actorId WHERE id=$id AND company_id=$companyId AND is_deleted IN (0,1)")){logError('todo',mysqli_error($sql));todoRespond(['status'=>'error','message'=>'Unable to update todo'],500);}todoRespond(['status'=>'success','message'=>'Todo updated']);}
-if($type===5){if(!$id)todoRespond(['status'=>'error','message'=>'Valid todo id required'],400);$status=(int)($post['todo_status']??0);if(!in_array($status,[1,2,3],true))todoRespond(['status'=>'error','message'=>'Status must be pending, completed, or cancelled'],400);$recordQuery=mysqli_query($sql,"SELECT employee_id FROM tbl_todo WHERE id=$id AND company_id=$companyId AND is_deleted IN (0,1) LIMIT 1");$record=$recordQuery?mysqli_fetch_assoc($recordQuery):null;if(!$record)todoRespond(['status'=>'error','message'=>'Todo not found'],404);if(!in_array((int)$record['employee_id'],employeeHierarchyIds($sql,$companyId,$actorId),true))todoRespond(['status'=>'error','message'=>'Todo is outside your reporting team'],403);if((int)$record['employee_id']!==$actorId&&!$canEdit)todoRespond(['status'=>'error','message'=>'Only the assigned employee can change this todo status'],403);if(!mysqli_query($sql,"UPDATE tbl_todo SET todo_status=$status,updated_by=$actorId WHERE id=$id AND company_id=$companyId AND is_deleted IN (0,1)")){logError('todo',mysqli_error($sql));todoRespond(['status'=>'error','message'=>'Unable to update todo status'],500);}todoRespond(['status'=>'success','message'=>'Todo status updated']);}
-if($type===4){if(!$id)todoRespond(['status'=>'error','message'=>'Valid todo id required'],400);$recordQuery=mysqli_query($sql,"SELECT created_by FROM tbl_todo WHERE id=$id AND company_id=$companyId AND is_deleted IN (0,1) LIMIT 1");$record=$recordQuery?mysqli_fetch_assoc($recordQuery):null;if(!$record)todoRespond(['status'=>'error','message'=>'Todo not found'],404);if(!in_array((int)$record['created_by'],employeeHierarchyIds($sql,$companyId,$actorId),true))todoRespond(['status'=>'error','message'=>'Todo is outside your reporting team'],403);if(!$canDelete&&(int)$record['created_by']!==$actorId)todoRespond(['status'=>'error','message'=>'Only the todo creator or an authorized manager can delete it'],403);if(!mysqli_query($sql,"UPDATE tbl_todo SET is_deleted=2,updated_by=$actorId WHERE id=$id AND company_id=$companyId AND is_deleted IN (0,1)")){logError('todo',mysqli_error($sql));todoRespond(['status'=>'error','message'=>'Unable to delete todo'],500);}todoRespond(['status'=>'success','message'=>'Todo deleted']);}
-todoRespond(['status'=>'error','message'=>'type must be 1 add, 2 update, 3 list, 4 delete, or 5 update status'],400);
+// v1_api/todo.php
+require_once 'dbconnection.php';
+require_once 'employee_hierarchy.php';
+
+$postData = json_decode(file_get_contents('php://input'), true);
+logRequest('todo', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('todo', ['status' => 'error', 'message' => 'No data received'], 400);
+}
+
+$bad_field = checkInput($postData);
+if ($bad_field != '') {
+    sendResponse('todo', ['status' => 'error', 'message' => "Script or query is not allowed in $bad_field"], 400);
+}
+
+$type        = isset($postData['type'])        ? intval($postData['type'])        : 0;
+$company_id  = isset($postData['company_id'])  ? intval($postData['company_id'])  : 0;
+$employee_id = isset($postData['employee_id']) ? intval($postData['employee_id']) : 0;
+$id          = isset($postData['id'])          ? intval($postData['id'])          : 0;
+$title       = isset($postData['title'])       ? trim($postData['title'])         : '';
+$notes       = isset($postData['notes'])       ? trim($postData['notes'])         : '';
+$due_at      = isset($postData['due_at'])      ? trim(str_replace('T', ' ', $postData['due_at']))      : '';
+$reminder_at = isset($postData['reminder_at']) ? trim(str_replace('T', ' ', $postData['reminder_at'])) : '';
+$todo_status = isset($postData['todo_status']) ? intval($postData['todo_status']) : 0;   // 1 = pending, 2 = completed, 3 = cancelled
+
+if ($company_id <= 0)  { sendResponse('todo', ['status' => 'error', 'message' => 'Company ID is required'], 401); }
+if ($employee_id <= 0) { sendResponse('todo', ['status' => 'error', 'message' => 'Employee ID is required'], 401); }
+
+$employee = getActiveEmployee($sql, $company_id, $employee_id);
+if (!$employee) {
+    sendResponse('todo', ['status' => 'error', 'message' => 'Employee or company is inactive. Sign in again.'], 401);
+}
+
+$permission = getPermission($sql, $employee, 'todos');
+
+// Old record for update, delete and status change
+$oldData = null;
+if ($id > 0 && in_array($type, [2, 4, 5])) {
+    $checkResult = dbQ($sql, "SELECT employee_id, created_by FROM tbl_todo WHERE id = $id AND company_id = $company_id AND is_deleted IN (0, 1) LIMIT 1");
+    $oldData     = $checkResult ? mysqli_fetch_assoc($checkResult) : null;
+}
+
+$code     = 200;
+$response = ['status' => 'error', 'message' => 'Invalid request'];
+
+switch ($type) {
+    // ── ADD / UPDATE ──────────────────────────────────────────────────────────
+    case 1:
+    case 2:
+        if ($type == 1 && !$permission['can_add']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to add todos']; break; }
+        if ($type == 2 && $id <= 0)                { $code = 400; $response = ['status' => 'error', 'message' => 'Todo ID is required'];                    break; }
+        if ($type == 2 && !$oldData)               { $code = 404; $response = ['status' => 'error', 'message' => 'Todo not found'];                         break; }
+        if ($type == 2 && !$permission['can_edit'] && $oldData['created_by'] != $employee_id) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'Only the todo creator or an authorized manager can edit it'];
+            break;
+        }
+        if ($title === '')           { $code = 400; $response = ['status' => 'error', 'message' => 'Todo title is required'];                   break; }
+        if (mb_strlen($title) > 200) { $code = 400; $response = ['status' => 'error', 'message' => 'Todo title can be maximum 200 characters']; break; }
+        if ($due_at !== '' && !isValidDateTime($due_at))           { $code = 400; $response = ['status' => 'error', 'message' => 'Due date is not valid'];      break; }
+        if ($reminder_at !== '' && !isValidDateTime($reminder_at)) { $code = 400; $response = ['status' => 'error', 'message' => 'Reminder date is not valid']; break; }
+
+        $title          = mysqli_real_escape_string($sql, $title);
+        $notes          = mysqli_real_escape_string($sql, $notes);
+        $due_value      = $due_at === ''      ? 'NULL' : "'" . mysqli_real_escape_string($sql, $due_at) . "'";
+        $reminder_value = $reminder_at === '' ? 'NULL' : "'" . mysqli_real_escape_string($sql, $reminder_at) . "'";
+
+        if ($type == 1) {
+            $query = "INSERT INTO tbl_todo
+                        (company_id, employee_id, title, notes, due_at, reminder_at,
+                         todo_status, status, created_by, is_deleted)
+                      VALUES
+                        ($company_id, $employee_id, '$title', '$notes', $due_value, $reminder_value,
+                         1, 1, $employee_id, 1)";
+
+            if (dbQ($sql, $query)) {
+                $response = ['status' => 'success', 'message' => 'Todo added', 'data' => ['id' => mysqli_insert_id($sql)]];
+            } else {
+                $code     = 500;
+                $response = ['status' => 'error', 'message' => 'Unable to save todo'];
+            }
+            break;
+        }
+
+        $query = "UPDATE tbl_todo
+                  SET title       = '$title',
+                      notes       = '$notes',
+                      due_at      = $due_value,
+                      reminder_at = $reminder_value,
+                      updated_by  = $employee_id
+                  WHERE id = $id AND company_id = $company_id AND is_deleted IN (0, 1)";
+
+        if (dbQ($sql, $query)) {
+            $response = ['status' => 'success', 'message' => 'Todo updated'];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to update todo'];
+        }
+        break;
+
+    // ── SELECT ALL ────────────────────────────────────────────────────────────
+    case 3:
+        $scope              = isset($postData['scope'])              ? trim($postData['scope'])                : 'mine';
+        $filter_employee_id = isset($postData['filter_employee_id']) ? intval($postData['filter_employee_id']) : 0;
+
+        if ($scope !== 'mine' && $scope !== 'all') { $code = 400; $response = ['status' => 'error', 'message' => 'Unknown todo list scope']; break; }
+
+        // mine = only own todos, all = own + team todos
+        $where = "t.company_id = $company_id AND t.is_deleted IN (0, 1)";
+        if ($scope === 'mine') {
+            $where .= " AND t.employee_id = $employee_id";
+        } else {
+            $where .= " AND " . employeeHierarchySql($sql, $company_id, $employee_id, 't.employee_id', $filter_employee_id);
+        }
+
+        $result = dbQ($sql, "SELECT t.*, e.full_name AS employee_name, c.full_name AS creator_name
+                             FROM tbl_todo t
+                             JOIN tbl_employee e ON e.id = t.employee_id
+                             LEFT JOIN tbl_employee c ON c.id = t.created_by
+                             WHERE $where
+                             ORDER BY (t.todo_status = 1) DESC, t.due_at, t.created_at DESC");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            $response = [
+                'status'       => 'success',
+                'data'         => $rows,
+                'total'        => count($rows),
+                'can_add'      => $permission['can_add'],
+                'can_edit'     => $permission['can_edit'],
+                'can_delete'   => $permission['can_delete'],
+                'can_view_all' => $permission['can_view'],
+                'employees'    => employeeHierarchyList($sql, $company_id, $employee_id),
+            ];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load todos'];
+        }
+        break;
+
+    // ── DELETE (soft) ─────────────────────────────────────────────────────────
+    case 4:
+        if ($id <= 0)  { $code = 400; $response = ['status' => 'error', 'message' => 'Todo ID is required']; break; }
+        if (!$oldData) { $code = 404; $response = ['status' => 'error', 'message' => 'Todo not found'];      break; }
+
+        if (!in_array($oldData['created_by'], employeeHierarchyIds($sql, $company_id, $employee_id))) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'Todo is outside your reporting team'];
+            break;
+        }
+        if (!$permission['can_delete'] && $oldData['created_by'] != $employee_id) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'Only the todo creator or an authorized manager can delete it'];
+            break;
+        }
+
+        if (dbQ($sql, "UPDATE tbl_todo SET is_deleted = 2, updated_by = $employee_id WHERE id = $id AND company_id = $company_id AND is_deleted IN (0, 1)")) {
+            $response = ['status' => 'success', 'message' => 'Todo deleted'];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to delete todo'];
+        }
+        break;
+
+    // ── CHANGE STATUS ─────────────────────────────────────────────────────────
+    case 5:
+        if ($id <= 0)                              { $code = 400; $response = ['status' => 'error', 'message' => 'Todo ID is required'];                               break; }
+        if ($todo_status < 1 || $todo_status > 3)  { $code = 400; $response = ['status' => 'error', 'message' => 'Status must be pending, completed, or cancelled']; break; }
+        if (!$oldData)                             { $code = 404; $response = ['status' => 'error', 'message' => 'Todo not found'];                                    break; }
+
+        if (!in_array($oldData['employee_id'], employeeHierarchyIds($sql, $company_id, $employee_id))) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'Todo is outside your reporting team'];
+            break;
+        }
+        if ($oldData['employee_id'] != $employee_id && !$permission['can_edit']) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'Only the assigned employee can change this todo status'];
+            break;
+        }
+
+        if (dbQ($sql, "UPDATE tbl_todo SET todo_status = $todo_status, updated_by = $employee_id WHERE id = $id AND company_id = $company_id AND is_deleted IN (0, 1)")) {
+            $response = ['status' => 'success', 'message' => 'Todo status updated'];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to update todo status'];
+        }
+        break;
+
+    // ── TEAM EMPLOYEE LIST ────────────────────────────────────────────────────
+    case 6:
+        $response = ['status' => 'success', 'data' => employeeHierarchyList($sql, $company_id, $employee_id)];
+        break;
+
+    default:
+        $code     = 400;
+        $response = ['status' => 'error', 'message' => 'Invalid request type'];
+        logError('todo', "Invalid request type: $type");
+}
+
+sendResponse('todo', $response, $code);
 ?>

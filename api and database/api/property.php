@@ -1,50 +1,484 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
-function propertyRespond($data, $code = 200) { http_response_code($code); logResponse('property', $data); echo json_encode($data, JSON_UNESCAPED_UNICODE); mysqli_close($GLOBALS['sql']); exit; }
-function propertyId($value) { return (is_int($value) || (is_string($value) && ctype_digit($value))) && (int)$value > 0 ? (int)$value : 0; }
-$contentType=strtolower((string)($_SERVER['CONTENT_TYPE']??''));if(strpos($contentType,'multipart/form-data')!==false){$p=$_POST;if(!$p&&!$_FILES&&(int)($_SERVER['CONTENT_LENGTH']??0)>0)propertyRespond(['status'=>'error','message'=>'Property request exceeds the server upload size limit'],413);}else{$p=json_decode(file_get_contents('php://input'),true);}
-if (is_array($p) && isset($p['amenity_ids']) && is_string($p['amenity_ids'])) $p['amenity_ids']=json_decode($p['amenity_ids'],true);
-if (is_array($p) && isset($p['preferred_tenant_ids']) && is_string($p['preferred_tenant_ids'])) $p['preferred_tenant_ids']=json_decode($p['preferred_tenant_ids'],true);
-logRequest('property', is_array($p) ? $p : []);
-if (!is_array($p)) propertyRespond(['status'=>'error','message'=>'Expected JSON or multipart form data with property fields'], 400);
-$type=(int)($p['type']??0); $id=propertyId($p['id']??null); $company=propertyId($p['company_id']??null);
-if (!$company) propertyRespond(['status'=>'error','message'=>'company_id is required'],400);
-if($type===7){$employee=propertyId($p['employee_id']??null);if(!$employee)propertyRespond(['status'=>'error','message'=>'Employee session required'],401);$grant=mysqli_query($sql,"SELECT e.id FROM tbl_employee e JOIN tbl_employee_permission ep ON ep.employee_id=e.id AND ep.module='/all-properties' AND ep.can_view=1 JOIN tbl_company_page_permission cp ON cp.company_id=e.company_id AND cp.page_key='/all-properties' AND cp.is_deleted=1 WHERE e.id=$employee AND e.company_id=$company AND e.status=1 AND e.is_deleted=1 LIMIT 1");if(!$grant||!mysqli_num_rows($grant))propertyRespond(['status'=>'error','message'=>'All Properties permission is not enabled for this employee'],403);$r=mysqli_query($sql,"SELECT p.id,p.company_id,p.listing_type,p.category,p.title,p.bhk,p.bathrooms,p.balconies,p.carpet_area,p.price,p.property_status,p.created_at,ar.name AS area_name,ci.name AS city_name,co.firm_name AS company_name,creator.full_name AS created_by_name,creator.mobile AS created_by_mobile FROM tbl_property p LEFT JOIN tbl_area ar ON ar.id=p.area_id LEFT JOIN tbl_city ci ON ci.id=p.city_id LEFT JOIN tbl_company co ON co.id=p.company_id LEFT JOIN tbl_employee creator ON creator.id=p.created_by AND creator.company_id=p.company_id WHERE p.is_deleted=1 AND p.status=1 ORDER BY p.created_at DESC,p.id DESC");if(!$r){logError('property',mysqli_error($sql));propertyRespond(['status'=>'error','message'=>'Unable to load all properties'],500);}$rows=[];while($row=mysqli_fetch_assoc($r))$rows[]=$row;propertyRespond(['status'=>'success','data'=>$rows,'total'=>count($rows)]);}
-$q=mysqli_query($sql,"SELECT id FROM tbl_company WHERE id=$company AND status=1 AND is_deleted=1");
-if (!$q || !mysqli_num_rows($q)) propertyRespond(['status'=>'error','message'=>'Active company not found'],403);
-$columns=['id','company_id','listing_type','category','title','description','owner_customer_id','posted_by','state_id','city_id','area_id','site_id','unit_id','society_name','address','landmark','map_link','lat','lng','bhk','bathrooms','balconies','carpet_area','builtup_area','floor_no','total_floors','facing','property_age_years','furnishing','price','price_negotiable','deposit','maintenance','ownership_type','possession_status','loan_available','brokerage_pct','available_from','preferred_tenant','preferred_tenant_ids','amenity_ids','image_files','lease_months','video_url','property_status','is_featured','allow_public_share','share_token','view_count','call_count','whatsapp_count','share_count','last_viewed_at','listed_at','expires_at','status','created_by','updated_by','created_at','updated_at','is_deleted'];
-if ($type===3) {
-  $select=implode(',',array_map(fn($column)=>'p.'.$column,$columns));
-  $r=mysqli_query($sql,"SELECT $select,c.name AS owner_name,c.mobile AS owner_mobile,c.alt_mobile AS owner_alt_mobile,c.email AS owner_email,c.customer_type AS customer_type,creator.full_name AS created_by_name,creator.mobile AS created_by_mobile FROM tbl_property p LEFT JOIN tbl_customer c ON c.id=p.owner_customer_id AND c.company_id=p.company_id LEFT JOIN tbl_employee creator ON creator.id=p.created_by AND creator.company_id=p.company_id WHERE p.company_id=$company AND p.is_deleted=1 ORDER BY p.updated_at DESC,p.id DESC");
-  if(!$r){logError('property',mysqli_error($sql));propertyRespond(['status'=>'error','message'=>'Unable to load properties'],500);}
-  $rows=[];while($row=mysqli_fetch_assoc($r)){$row['amenities']=array_values(array_filter(array_map('intval',explode(',',(string)($row['amenity_ids']??'')))));$row['preferred_tenant_ids']=array_values(array_filter(array_map('intval',explode(',',(string)($row['preferred_tenant_ids']??'')))));$row['images']=[];$names=array_values(array_filter(array_map('apiUploadFilename',explode(',',(string)($row['image_files']??'')))));foreach($names as $index=>$name)$row['images'][]=['id'=>$index+1,'image_path'=>$name,'image_url'=>apiUploadUrl('property_images',$name),'created_at'=>$row['updated_at']??$row['created_at']];$rows[]=$row;}
-  propertyRespond(['status'=>'success','data'=>$rows,'total'=>count($rows)]);
-}
-if($type===4){if(!$id)propertyRespond(['status'=>'error','message'=>'Valid id required'],400);$r=mysqli_query($sql,"UPDATE tbl_property SET is_deleted=2,updated_at=NOW() WHERE id=$id AND company_id=$company AND is_deleted=1");if(!$r){logError('property',mysqli_error($sql));propertyRespond(['status'=>'error','message'=>'Unable to delete property'],500);}if(!mysqli_affected_rows($sql))propertyRespond(['status'=>'error','message'=>'Property not found'],404);propertyRespond(['status'=>'success','message'=>'Property deleted']);}
-if($type!==1&&$type!==2)propertyRespond(['status'=>'error','message'=>'type must be 1 add, 2 update, 3 list, or 4 delete'],400);
-if($type===2){if(!$id)propertyRespond(['status'=>'error','message'=>'Valid id required'],400);$exists=mysqli_query($sql,"SELECT id FROM tbl_property WHERE id=$id AND company_id=$company AND is_deleted=1");if(!$exists||!mysqli_num_rows($exists))propertyRespond(['status'=>'error','message'=>'Property not found'],404);}
-$employee=propertyId($p['employee_id']??null);$eq=$employee?mysqli_query($sql,"SELECT id FROM tbl_employee WHERE id=$employee AND company_id=$company AND status=1 AND is_deleted=1"):false;if(!$eq||!mysqli_num_rows($eq))propertyRespond(['status'=>'error','message'=>'Active employee session is required'],403);
-$listing=(int)($p['listing_type']??0);$category=(int)($p['category']??0);$title=trim((string)($p['title']??''));$owner=propertyId($p['owner_customer_id']??null);$ownerName=trim((string)($p['owner_name']??''));$ownerMobile=preg_replace('/\\D/','',(string)($p['owner_mobile']??''));$ownerAltMobile=preg_replace('/\\D/','',(string)($p['owner_alt_mobile']??''));$ownerEmail=trim((string)($p['owner_email']??''));$ownerType=(int)($p['customer_type']??2);$state=propertyId($p['state_id']??null);$city=propertyId($p['city_id']??null);$area=propertyId($p['area_id']??null);$price=(float)($p['price']??0);$propStatus=(int)($p['property_status']??0);$status=(int)($p['status']??1);
-if(!in_array($listing,[1,2,3,4],true)||!in_array($category,[1,2,3,4],true)||strlen($title)>250||$ownerName===''||strlen($ownerName)>150||!preg_match('/^[0-9]{10}$/',$ownerMobile)||($ownerAltMobile!==''&&!preg_match('/^[0-9]{10}$/',$ownerAltMobile))||($ownerEmail!==''&&!filter_var($ownerEmail,FILTER_VALIDATE_EMAIL))||$ownerType<1||!$state||!$city||!$area||$price<=0||!in_array($propStatus,[1,2,3],true)||!in_array($status,[1,2],true))propertyRespond(['status'=>'error','message'=>'Type, category, owner name and valid mobile, location, price, and status are required'],400);
-$loc=mysqli_query($sql,"SELECT a.id FROM tbl_area a JOIN tbl_city c ON c.id=a.city_id JOIN tbl_state s ON s.id=a.state_id WHERE a.id=$area AND a.city_id=$city AND a.state_id=$state AND a.is_deleted=1 AND c.is_deleted=1 AND s.is_deleted=1");if(!$loc||!mysqli_num_rows($loc))propertyRespond(['status'=>'error','message'=>'Active state, city, and area relationship not found'],400);
-$amenities=$p['amenity_ids']??[];if(!is_array($amenities))propertyRespond(['status'=>'error','message'=>'amenity_ids must be a list'],400);$amenities=array_values(array_unique(array_filter(array_map('propertyId',$amenities))));if($amenities){$ids=implode(',',$amenities);$aq=mysqli_query($sql,"SELECT id FROM tbl_amenity WHERE id IN ($ids) AND status=1 AND is_deleted=1");if(!$aq||mysqli_num_rows($aq)!==count($amenities))propertyRespond(['status'=>'error','message'=>'Choose only active amenities'],400);}
-$preferredTenants=$p['preferred_tenant_ids']??[];if(!is_array($preferredTenants))propertyRespond(['status'=>'error','message'=>'preferred_tenant_ids must be a list'],400);$preferredTenants=array_values(array_unique(array_map('intval',$preferredTenants)));foreach($preferredTenants as $tenant)if(!in_array($tenant,[1,2,3,4],true))propertyRespond(['status'=>'error','message'=>'Invalid preferred tenant option'],400);
-$optional=['description','site_id','unit_id','society_name','address','landmark','map_link','lat','lng','bhk','bathrooms','balconies','carpet_area','builtup_area','floor_no','total_floors','facing','property_age_years','furnishing','price_negotiable','deposit','maintenance','ownership_type','possession_status','loan_available','brokerage_pct','available_from','preferred_tenant','lease_months','video_url','is_featured','allow_public_share'];$numeric=['site_id','unit_id','lat','lng','bhk','bathrooms','balconies','carpet_area','builtup_area','floor_no','total_floors','property_age_years','furnishing','price_negotiable','deposit','maintenance','ownership_type','possession_status','loan_available','brokerage_pct','preferred_tenant','lease_months','is_featured','allow_public_share'];
-$toSql=function($key,$value)use($sql,$numeric){if($value===null||$value===''){if($key==='is_featured')return '0';if($key==='allow_public_share')return '1';if($key==='price_negotiable')return '0';return 'NULL';}if(in_array($key,$numeric,true)){if(!is_numeric($value))throw new InvalidArgumentException("Invalid $key");return (string)(0+$value);}return "'".mysqli_real_escape_string($sql,trim((string)$value))."'";};
-$categoryLabels=[1=>'Residential',2=>'Commercial',3=>'Mixed use',4=>'Other'];$typeLabels=[1=>'Sell',2=>'Rent',3=>'PG',4=>'Other'];if($title==='')$title=$categoryLabels[$category].' '.$typeLabels[$listing].' - '.$ownerName;if(strlen($title)>250)propertyRespond(['status'=>'error','message'=>'Generated property title is too long'],400);$safeTitle=mysqli_real_escape_string($sql,$title);
-$bhkCount=max(0,(int)($p['bhk']??0));$bathroomCount=max(0,(int)($p['bathrooms']??0));$balconyCount=max(0,(int)($p['balconies']??0));$imageLimit=max(1,$bhkCount+$bathroomCount+$balconyCount+$bhkCount+1);$incomingImages=[];$imageFiles=$_FILES['images']??null;
-if($imageFiles&&isset($imageFiles['name'])&&is_array($imageFiles['name'])){$finfo=new finfo(FILEINFO_MIME_TYPE);$allowedImages=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];foreach($imageFiles['name'] as $index=>$original){$errorCode=$imageFiles['error'][$index]??UPLOAD_ERR_NO_FILE;if($errorCode===UPLOAD_ERR_NO_FILE)continue;if($errorCode!==UPLOAD_ERR_OK||($imageFiles['size'][$index]??0)>10*1024*1024)propertyRespond(['status'=>'error','message'=>'Each property image must be a valid file up to 10 MB'],400);$mime=$finfo->file($imageFiles['tmp_name'][$index]);if(!isset($allowedImages[$mime]))propertyRespond(['status'=>'error','message'=>'Property images must be JPG, PNG, or WEBP'],400);$incomingImages[]=['tmp'=>$imageFiles['tmp_name'][$index],'ext'=>$allowedImages[$mime]];}}
-$existingImageNames=[];if($type===2){$imageQ=mysqli_query($sql,"SELECT image_files FROM tbl_property WHERE id=$id AND company_id=$company AND is_deleted=1 LIMIT 1");if(!$imageQ){logError('property',mysqli_error($sql));propertyRespond(['status'=>'error','message'=>'Unable to check existing property images'],500);}$existingImageNames=array_values(array_filter(array_map('apiUploadFilename',explode(',',(string)(mysqli_fetch_assoc($imageQ)['image_files']??'')))));}if(count($existingImageNames)+count($incomingImages)>$imageLimit)propertyRespond(['status'=>'error','message'=>"The image limit for this property is $imageLimit based on BHK, bathrooms, and balconies"],400);
-$storedImagePaths=[];
-try {
- mysqli_begin_transaction($sql);
- if($owner){$ownerQ=mysqli_query($sql,"SELECT id FROM tbl_customer WHERE id=$owner AND company_id=$company AND status=1 AND is_deleted=1 FOR UPDATE");if(!$ownerQ||!mysqli_num_rows($ownerQ))throw new InvalidArgumentException('Customer is no longer active');}else{$ownerSafe=mysqli_real_escape_string($sql,$ownerMobile);$ownerQ=mysqli_query($sql,"SELECT id FROM tbl_customer WHERE company_id=$company AND status=1 AND is_deleted=1 AND (mobile='$ownerSafe' OR alt_mobile='$ownerSafe') ORDER BY (mobile='$ownerSafe') DESC,id DESC LIMIT 1 FOR UPDATE");if(!$ownerQ)throw new RuntimeException(mysqli_error($sql));$found=mysqli_fetch_assoc($ownerQ);$owner=(int)($found['id']??0);}
- $ownerNameSql="'".mysqli_real_escape_string($sql,$ownerName)."'";$ownerMobileSql="'".mysqli_real_escape_string($sql,$ownerMobile)."'";$ownerAltSql=$ownerAltMobile===''?'NULL':"'".mysqli_real_escape_string($sql,$ownerAltMobile)."'";$ownerEmailSql=$ownerEmail===''?'NULL':"'".mysqli_real_escape_string($sql,$ownerEmail)."'";
- if($owner){$cu=mysqli_query($sql,"UPDATE tbl_customer SET name=$ownerNameSql,mobile=$ownerMobileSql,alt_mobile=$ownerAltSql,email=$ownerEmailSql,customer_type=$ownerType,updated_by=$employee,updated_at=NOW() WHERE id=$owner AND company_id=$company AND is_deleted=1");if(!$cu)throw new RuntimeException(mysqli_error($sql));}else{$cu=mysqli_query($sql,"INSERT INTO tbl_customer(company_id,name,mobile,alt_mobile,email,customer_type,status,created_by,is_deleted) VALUES($company,$ownerNameSql,$ownerMobileSql,$ownerAltSql,$ownerEmailSql,$ownerType,1,$employee,1)");if(!$cu)throw new RuntimeException(mysqli_error($sql));$owner=mysqli_insert_id($sql);}
- if($type===1){$fields=['company_id','listing_type','category','title','owner_customer_id','posted_by','state_id','city_id','area_id','price','property_status','status','created_by','is_deleted'];$values=[(string)$company,(string)$listing,(string)$category,"'$safeTitle'",(string)$owner,(string)$employee,(string)$state,(string)$city,(string)$area,(string)$price,(string)$propStatus,(string)$status,(string)$employee,'1'];foreach($optional as $key){$fields[]=$key;$values[]=$toSql($key,$p[$key]??null);}$fields[]='amenity_ids';$values[]="'".mysqli_real_escape_string($sql,implode(',',$amenities))."'";$fields[]='preferred_tenant_ids';$values[]="'".mysqli_real_escape_string($sql,implode(',',$preferredTenants))."'";$fields[]='image_files';$values[]="'".mysqli_real_escape_string($sql,implode(',',$existingImageNames))."'";$ok=mysqli_query($sql,'INSERT INTO tbl_property('.implode(',',$fields).') VALUES('.implode(',',$values).')');if(!$ok)throw new RuntimeException(mysqli_error($sql));$saved=mysqli_insert_id($sql);}
- else {$sets=["listing_type=$listing","category=$category","title='$safeTitle'","owner_customer_id=$owner","state_id=$state","city_id=$city","area_id=$area","price=$price","property_status=$propStatus","status=$status","amenity_ids='".mysqli_real_escape_string($sql,implode(',',$amenities))."'","preferred_tenant_ids='".mysqli_real_escape_string($sql,implode(',',$preferredTenants))."'","updated_by=$employee","updated_at=NOW()"];foreach($optional as $key)if(array_key_exists($key,$p))$sets[]="$key=".$toSql($key,$p[$key]);$ok=mysqli_query($sql,"UPDATE tbl_property SET ".implode(',',$sets)." WHERE id=$id AND company_id=$company AND is_deleted=1");if(!$ok)throw new RuntimeException(mysqli_error($sql));$saved=$id;}
- if($incomingImages){$folder=apiUploadDirectory('property_images');if(!is_dir($folder)&&!mkdir($folder,0750,true))throw new RuntimeException('Unable to prepare property image folder');foreach($incomingImages as $image){$fileName='company_'.$company.'_employee_'.$employee.'_property_'.$saved.'_'.date('Ymd_His').'_'.bin2hex(random_bytes(4)).'.'.$image['ext'];$absolute=$folder.'/'.$fileName;if(!move_uploaded_file($image['tmp'],$absolute))throw new RuntimeException('Unable to store property image');$storedImagePaths[]=$absolute;$existingImageNames[]=$fileName;}}if($type===2||$incomingImages){$safeFiles=mysqli_real_escape_string($sql,implode(',',$existingImageNames));if(!mysqli_query($sql,"UPDATE tbl_property SET image_files='$safeFiles',updated_by=$employee,updated_at=NOW() WHERE id=$saved AND company_id=$company"))throw new RuntimeException(mysqli_error($sql));}mysqli_commit($sql);
-} catch(Throwable $e){mysqli_rollback($sql);foreach($storedImagePaths as $path)if(is_file($path))@unlink($path);$detail=$e->getMessage();logError('property','Property save failed: '.$detail);$invalid=$e instanceof InvalidArgumentException;$message=$invalid?$detail:'Unable to save property. Check server property logs.';if(stripos($detail,'listing_type')!==false&&stripos($detail,'constraint')!==false)$message='The database still restricts property type. Run the property listing type SQL migration.';elseif(stripos($detail,"doesn't exist")!==false||stripos($detail,'unknown column')!==false)$message='The property database schema is incomplete. Run the latest property SQL migrations.';elseif(stripos($detail,'foreign key constraint fails')!==false)$message='A selected company, customer, employee, or location record is no longer valid.';propertyRespond(['status'=>'error','message'=>$message],$invalid?400:500);}
-propertyRespond(['status'=>'success','message'=>$type===1?'Property added':'Property updated','data'=>['id'=>$saved]],$type===1?201:200);
-?>
+// v1_api/property.php
+require_once 'dbconnection.php';
 
+// '1,2,3' → [1, 2, 3]
+function propertyIdList($value) {
+    $ids = [];
+    foreach (explode(',', (string)$value) as $item) {
+        if (intval($item) != 0) {
+            $ids[] = intval($item);
+        }
+    }
+    return $ids;
+}
+
+// 'a.jpg,b.jpg' → ['a.jpg', 'b.jpg']
+function propertyImageNames($value) {
+    $names = [];
+    foreach (explode(',', (string)$value) as $item) {
+        $name = apiUploadFilename($item);
+        if ($name !== '') {
+            $names[] = $name;
+        }
+    }
+    return $names;
+}
+
+// Cancel save, delete uploaded images and send error
+function propertySaveError($message, $code, $uploaded = []) {
+    global $sql;
+
+    // Show useful message for database setup problem
+    $db_error = mysqli_error($sql);
+    if (stripos($db_error, 'listing_type') !== false && stripos($db_error, 'constraint') !== false) {
+        $message = 'The database still restricts property type. Run the property listing type SQL migration.';
+    } elseif (stripos($db_error, "doesn't exist") !== false || stripos($db_error, 'unknown column') !== false) {
+        $message = 'The property database schema is incomplete. Run the latest property SQL migrations.';
+    } elseif (stripos($db_error, 'foreign key constraint fails') !== false) {
+        $message = 'A selected company, customer, employee, or location record is no longer valid.';
+    }
+
+    mysqli_rollback($sql);
+    foreach ($uploaded as $image_name) {
+        deleteImage('property_images', $image_name);
+    }
+    sendResponse('property', ['status' => 'error', 'message' => $message], $code);
+}
+
+checkPostSize('property');
+
+// FormData (with images) → $_POST, otherwise JSON
+$postData = isset($_POST['type']) ? $_POST : json_decode(file_get_contents('php://input'), true);
+
+// In FormData these lists come as JSON text
+if (is_array($postData)) {
+    foreach (['amenity_ids', 'preferred_tenant_ids'] as $field) {
+        if (isset($postData[$field]) && is_string($postData[$field])) {
+            $postData[$field] = json_decode($postData[$field], true);
+        }
+    }
+}
+logRequest('property', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('property', ['status' => 'error', 'message' => 'No data received'], 400);
+}
+
+$bad_field = checkInput($postData);
+if ($bad_field != '') {
+    sendResponse('property', ['status' => 'error', 'message' => "Script or query is not allowed in $bad_field"], 400);
+}
+
+$type                 = isset($postData['type'])                 ? intval($postData['type'])              : 0;
+$id                   = isset($postData['id'])                   ? intval($postData['id'])                : 0;
+$company_id           = isset($postData['company_id'])           ? intval($postData['company_id'])        : 0;
+$employee_id          = isset($postData['employee_id'])          ? intval($postData['employee_id'])       : 0;
+$mine                 = isset($postData['mine'])                 ? intval($postData['mine'])              : 0;
+$listing_type         = isset($postData['listing_type'])         ? intval($postData['listing_type'])      : 0;   // 1 = sell, 2 = rent, 3 = PG, 4 = other
+$category             = isset($postData['category'])             ? intval($postData['category'])          : 0;   // 1 = residential, 2 = commercial, 3 = mixed use, 4 = other
+$title                = isset($postData['title'])                ? trim($postData['title'])               : '';
+$owner_customer_id    = isset($postData['owner_customer_id'])    ? intval($postData['owner_customer_id']) : 0;
+$owner_name           = isset($postData['owner_name'])           ? trim($postData['owner_name'])          : '';
+$owner_mobile         = isset($postData['owner_mobile'])         ? preg_replace('/\D/', '', $postData['owner_mobile'])     : '';
+$owner_alt_mobile     = isset($postData['owner_alt_mobile'])     ? preg_replace('/\D/', '', $postData['owner_alt_mobile']) : '';
+$owner_email          = isset($postData['owner_email'])          ? trim($postData['owner_email'])         : '';
+$customer_type        = isset($postData['customer_type'])        ? intval($postData['customer_type'])     : 2;
+$state_id             = isset($postData['state_id'])             ? intval($postData['state_id'])          : 0;
+$city_id              = isset($postData['city_id'])              ? intval($postData['city_id'])           : 0;
+$area_id              = isset($postData['area_id'])              ? intval($postData['area_id'])           : 0;
+$price                = isset($postData['price'])                ? floatval($postData['price'])           : 0;
+$property_status      = isset($postData['property_status'])      ? intval($postData['property_status'])   : 0;
+$status               = isset($postData['status'])               ? intval($postData['status'])            : 1;
+$bhk                  = isset($postData['bhk'])                  ? intval($postData['bhk'])               : 0;
+$bathrooms            = isset($postData['bathrooms'])            ? intval($postData['bathrooms'])         : 0;
+$balconies            = isset($postData['balconies'])            ? intval($postData['balconies'])         : 0;
+$amenity_ids          = isset($postData['amenity_ids'])          ? $postData['amenity_ids']               : [];
+$preferred_tenant_ids = isset($postData['preferred_tenant_ids']) ? $postData['preferred_tenant_ids']      : [];
+
+if ($company_id <= 0) {
+    sendResponse('property', ['status' => 'error', 'message' => 'Company ID is required'], 400);
+}
+
+$companyResult = dbQ($sql, "SELECT id FROM tbl_company WHERE id = $company_id AND status = 1 AND is_deleted = 1");
+if (!$companyResult || mysqli_num_rows($companyResult) == 0) {
+    sendResponse('property', ['status' => 'error', 'message' => 'Active company not found'], 403);
+}
+
+$code     = 200;
+$response = ['status' => 'error', 'message' => 'Invalid request'];
+
+requirePageAction($sql, 'property', $postData, $type, ['/properties', '/company-properties', '/all-properties']);
+
+switch ($type) {
+    // ── ADD / UPDATE ──────────────────────────────────────────────────────────
+    case 1:
+    case 2:
+        if ($type == 2 && $id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'Property ID is required']; break; }
+
+        $old_images = [];
+        if ($type == 2) {
+            $checkResult = dbQ($sql, "SELECT image_files FROM tbl_property WHERE id = $id AND company_id = $company_id AND is_deleted = 1");
+            $oldData     = $checkResult ? mysqli_fetch_assoc($checkResult) : null;
+            if (!$oldData) { $code = 404; $response = ['status' => 'error', 'message' => 'Property not found']; break; }
+            $old_images = propertyImageNames($oldData['image_files']);
+        }
+
+        if ($employee_id <= 0) { $code = 403; $response = ['status' => 'error', 'message' => 'Employee ID is required']; break; }
+        $employeeResult = dbQ($sql, "SELECT id FROM tbl_employee WHERE id = $employee_id AND company_id = $company_id AND status = 1 AND is_deleted = 1");
+        if (!$employeeResult || mysqli_num_rows($employeeResult) == 0) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'Active employee session is required'];
+            break;
+        }
+
+        if ($listing_type < 1 || $listing_type > 4)      { $code = 400; $response = ['status' => 'error', 'message' => 'Property type is required'];                break; }
+        if ($category < 1 || $category > 4)              { $code = 400; $response = ['status' => 'error', 'message' => 'Category is required'];                     break; }
+        if (mb_strlen($title) > 250)                     { $code = 400; $response = ['status' => 'error', 'message' => 'Title can be maximum 250 characters'];      break; }
+        if ($owner_name === '')                          { $code = 400; $response = ['status' => 'error', 'message' => 'Owner name is required'];                   break; }
+        if (mb_strlen($owner_name) > 150)                { $code = 400; $response = ['status' => 'error', 'message' => 'Owner name can be maximum 150 characters']; break; }
+        if ($owner_mobile === '')                        { $code = 400; $response = ['status' => 'error', 'message' => 'Owner mobile number is required'];          break; }
+        if (!preg_match('/^[0-9]{10}$/', $owner_mobile)) { $code = 400; $response = ['status' => 'error', 'message' => 'Owner mobile number must be 10 digits'];    break; }
+        if ($owner_alt_mobile !== '' && !preg_match('/^[0-9]{10}$/', $owner_alt_mobile)) { $code = 400; $response = ['status' => 'error', 'message' => 'Owner alternate mobile number must be 10 digits']; break; }
+        if ($owner_email !== '' && !filter_var($owner_email, FILTER_VALIDATE_EMAIL))     { $code = 400; $response = ['status' => 'error', 'message' => 'Owner email is not valid'];                        break; }
+        if ($customer_type < 1)                          { $code = 400; $response = ['status' => 'error', 'message' => 'Customer type is not valid'];               break; }
+        if ($state_id <= 0)                              { $code = 400; $response = ['status' => 'error', 'message' => 'State is required'];                        break; }
+        if ($city_id <= 0)                               { $code = 400; $response = ['status' => 'error', 'message' => 'City is required'];                         break; }
+        if ($area_id <= 0)                               { $code = 400; $response = ['status' => 'error', 'message' => 'Area is required'];                         break; }
+        if ($price <= 0)                                 { $code = 400; $response = ['status' => 'error', 'message' => 'Price is required'];                        break; }
+        if ($property_status < 1 || $property_status > 3) { $code = 400; $response = ['status' => 'error', 'message' => 'Property status is required'];             break; }
+        if ($status != 1 && $status != 2)                { $code = 400; $response = ['status' => 'error', 'message' => 'Status is not valid'];                      break; }
+        if (!is_array($amenity_ids))                     { $code = 400; $response = ['status' => 'error', 'message' => 'Amenities must be a list'];                 break; }
+        if (!is_array($preferred_tenant_ids))            { $code = 400; $response = ['status' => 'error', 'message' => 'Preferred tenants must be a list'];         break; }
+
+        $locationResult = dbQ($sql, "SELECT a.id
+                                     FROM tbl_area a
+                                     JOIN tbl_city c ON c.id = a.city_id
+                                     JOIN tbl_state s ON s.id = a.state_id
+                                     WHERE a.id = $area_id AND a.city_id = $city_id AND a.state_id = $state_id
+                                       AND a.is_deleted = 1 AND c.is_deleted = 1 AND s.is_deleted = 1");
+        if (!$locationResult || mysqli_num_rows($locationResult) == 0) {
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => 'Choose a matching state, city and area'];
+            break;
+        }
+
+        // Amenities
+        $amenities = [];
+        foreach ($amenity_ids as $amenity_id) {
+            $amenity_id = intval($amenity_id);
+            if ($amenity_id > 0 && !in_array($amenity_id, $amenities)) {
+                $amenities[] = $amenity_id;
+            }
+        }
+        $amenity_list = implode(',', $amenities);
+        if (!empty($amenities)) {
+            $amenityResult = dbQ($sql, "SELECT id FROM tbl_amenity WHERE id IN ($amenity_list) AND status = 1 AND is_deleted = 1");
+            if (!$amenityResult || mysqli_num_rows($amenityResult) != count($amenities)) {
+                $code     = 400;
+                $response = ['status' => 'error', 'message' => 'Choose only active amenities'];
+                break;
+            }
+        }
+
+        // Preferred tenants
+        $tenants       = [];
+        $tenant_error  = false;
+        foreach ($preferred_tenant_ids as $tenant_id) {
+            $tenant_id = intval($tenant_id);
+            if ($tenant_id < 1 || $tenant_id > 4) {
+                $tenant_error = true;
+            } elseif (!in_array($tenant_id, $tenants)) {
+                $tenants[] = $tenant_id;
+            }
+        }
+        $tenant_list = implode(',', $tenants);
+        if ($tenant_error) { $code = 400; $response = ['status' => 'error', 'message' => 'Invalid preferred tenant option']; break; }
+
+        // Image limit = (BHK x 2) + bathrooms + balconies + 1
+        $image_files = getUploadFiles('images');
+        $image_limit = max(0, $bhk) * 2 + max(0, $bathrooms) + max(0, $balconies) + 1;
+        if (count($old_images) + count($image_files) > $image_limit) {
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => "The image limit for this property is $image_limit based on BHK, bathrooms, and balconies"];
+            break;
+        }
+
+        // Optional fields
+        $text_fields   = ['description', 'society_name', 'address', 'landmark', 'map_link', 'facing', 'available_from', 'video_url'];
+        $number_fields = ['site_id', 'unit_id', 'lat', 'lng', 'bhk', 'bathrooms', 'balconies', 'carpet_area', 'builtup_area',
+                          'floor_no', 'total_floors', 'property_age_years', 'furnishing', 'price_negotiable', 'deposit', 'maintenance',
+                          'ownership_type', 'possession_status', 'loan_available', 'brokerage_pct', 'preferred_tenant', 'lease_months',
+                          'is_featured', 'allow_public_share'];
+        $default_value = ['is_featured' => '0', 'allow_public_share' => '1', 'price_negotiable' => '0'];
+
+        $optional    = [];
+        $wrong_field = '';
+        foreach (array_merge($text_fields, $number_fields) as $field) {
+            // In update, field which is not sent stays same
+            if ($type == 2 && !array_key_exists($field, $postData)) {
+                continue;
+            }
+
+            $value = isset($postData[$field]) ? $postData[$field] : '';
+            $value = is_bool($value) ? (string)intval($value) : trim($value);   // true / false → 1 / 0
+            if ($value === '') {
+                $optional[$field] = $default_value[$field] ?? 'NULL';
+            } elseif (in_array($field, $text_fields)) {
+                $optional[$field] = "'" . mysqli_real_escape_string($sql, $value) . "'";
+            } elseif (is_numeric($value)) {
+                $optional[$field] = 0 + $value;
+            } elseif ($wrong_field == '') {
+                $wrong_field = ucwords(str_replace('_', ' ', $field));
+            }
+        }
+        if ($wrong_field != '') { $code = 400; $response = ['status' => 'error', 'message' => "$wrong_field must be a number"]; break; }
+
+        // If title is empty then make title: Residential Sell - Owner name
+        if ($title === '') {
+            $category_names = [1 => 'Residential', 2 => 'Commercial', 3 => 'Mixed use', 4 => 'Other'];
+            $listing_names  = [1 => 'Sell', 2 => 'Rent', 3 => 'PG', 4 => 'Other'];
+            $title          = $category_names[$category] . ' ' . $listing_names[$listing_type] . ' - ' . $owner_name;
+        }
+
+        $title       = mysqli_real_escape_string($sql, $title);
+        $owner_name  = mysqli_real_escape_string($sql, $owner_name);
+        $alt_value   = $owner_alt_mobile === '' ? 'NULL' : "'$owner_alt_mobile'";
+        $email_value = $owner_email === ''      ? 'NULL' : "'" . mysqli_real_escape_string($sql, $owner_email) . "'";
+        $save_error  = 'Unable to save property. Check server property logs.';
+
+        mysqli_begin_transaction($sql);
+
+        // ----------------------------------------------- SAVE OWNER IN CUSTOMER
+        if ($owner_customer_id > 0) {
+            $ownerResult = dbQ($sql, "SELECT id FROM tbl_customer WHERE id = $owner_customer_id AND company_id = $company_id AND status = 1 AND is_deleted = 1 FOR UPDATE");
+            if (!$ownerResult)                       { propertySaveError($save_error, 500); }
+            if (mysqli_num_rows($ownerResult) == 0)  { propertySaveError('Customer is no longer active', 400); }
+        } else {
+            // Same mobile number = same customer
+            $ownerResult = dbQ($sql, "SELECT id FROM tbl_customer
+                                      WHERE company_id = $company_id AND status = 1 AND is_deleted = 1
+                                        AND (mobile = '$owner_mobile' OR alt_mobile = '$owner_mobile')
+                                      ORDER BY (mobile = '$owner_mobile') DESC, id DESC
+                                      LIMIT 1 FOR UPDATE");
+            if (!$ownerResult) { propertySaveError($save_error, 500); }
+            $ownerData         = mysqli_fetch_assoc($ownerResult);
+            $owner_customer_id = $ownerData ? (int)$ownerData['id'] : 0;
+        }
+
+        if ($owner_customer_id > 0) {
+            $query = "UPDATE tbl_customer
+                      SET name          = '$owner_name',
+                          mobile        = '$owner_mobile',
+                          alt_mobile    = $alt_value,
+                          email         = $email_value,
+                          customer_type = $customer_type,
+                          updated_by    = $employee_id,
+                          updated_at    = NOW()
+                      WHERE id = $owner_customer_id AND company_id = $company_id AND is_deleted = 1";
+            if (!dbQ($sql, $query)) { propertySaveError($save_error, 500); }
+        } else {
+            $query = "INSERT INTO tbl_customer
+                        (company_id, name, mobile, alt_mobile, email, customer_type, status, created_by, is_deleted)
+                      VALUES
+                        ($company_id, '$owner_name', '$owner_mobile', $alt_value, $email_value, $customer_type, 1, $employee_id, 1)";
+            if (!dbQ($sql, $query)) { propertySaveError($save_error, 500); }
+            $owner_customer_id = mysqli_insert_id($sql);
+        }
+
+        // -------------------------------------------------------- SAVE PROPERTY
+        if ($type == 1) {
+            $optional_names  = implode(', ', array_keys($optional));
+            $optional_values = implode(', ', $optional);
+
+            $query = "INSERT INTO tbl_property
+                        (company_id, listing_type, category, title, owner_customer_id, posted_by,
+                         state_id, city_id, area_id, price, property_status, status, created_by, is_deleted,
+                         amenity_ids, preferred_tenant_ids, image_files,
+                         $optional_names)
+                      VALUES
+                        ($company_id, $listing_type, $category, '$title', $owner_customer_id, $employee_id,
+                         $state_id, $city_id, $area_id, $price, $property_status, $status, $employee_id, 1,
+                         '$amenity_list', '$tenant_list', '',
+                         $optional_values)";
+        } else {
+            $optional_clause = '';
+            foreach ($optional as $field => $value) {
+                $optional_clause .= ", $field = $value";
+            }
+
+            $query = "UPDATE tbl_property
+                      SET listing_type         = $listing_type,
+                          category             = $category,
+                          title                = '$title',
+                          owner_customer_id    = $owner_customer_id,
+                          state_id             = $state_id,
+                          city_id              = $city_id,
+                          area_id              = $area_id,
+                          price                = $price,
+                          property_status      = $property_status,
+                          status               = $status,
+                          amenity_ids          = '$amenity_list',
+                          preferred_tenant_ids = '$tenant_list',
+                          updated_by           = $employee_id,
+                          updated_at           = NOW()
+                          $optional_clause
+                      WHERE id = $id AND company_id = $company_id AND is_deleted = 1";
+        }
+
+        if (!dbQ($sql, $query)) { propertySaveError($save_error, 500); }
+        if ($type == 1) {
+            $id = mysqli_insert_id($sql);
+        }
+
+        // ---------------------------------------------------------- SAVE IMAGES
+        $uploaded = [];
+        foreach ($image_files as $image_file) {
+            $upload = uploadImage($image_file, 'property_images', 'comp' . $company_id . '_emp' . $employee_id . '_prop' . $id, 'image');
+            if (!$upload['ok']) {
+                propertySaveError('Property image: ' . $upload['error'], 400, $uploaded);
+            }
+            $uploaded[] = $upload['name'];
+        }
+
+        if ($type == 2 || !empty($uploaded)) {
+            $image_names = mysqli_real_escape_string($sql, implode(',', array_merge($old_images, $uploaded)));
+            if (!dbQ($sql, "UPDATE tbl_property SET image_files = '$image_names', updated_by = $employee_id, updated_at = NOW() WHERE id = $id AND company_id = $company_id")) {
+                propertySaveError($save_error, 500, $uploaded);
+            }
+        }
+
+        mysqli_commit($sql);
+
+        $code     = $type == 1 ? 201 : 200;
+        $response = [
+            'status'  => 'success',
+            'message' => $type == 1 ? 'Property added' : 'Property updated',
+            'data'    => ['id' => $id],
+        ];
+        break;
+
+    // ── SELECT ALL ────────────────────────────────────────────────────────────
+    case 3:
+        $result = dbQ($sql, "SELECT p.id, p.company_id, p.listing_type, p.category, p.title, p.description, p.owner_customer_id, p.posted_by,
+                                    p.state_id, p.city_id, p.area_id, p.site_id, p.unit_id, p.society_name, p.address, p.landmark, p.map_link,
+                                    p.lat, p.lng, p.bhk, p.bathrooms, p.balconies, p.carpet_area, p.builtup_area, p.floor_no, p.total_floors,
+                                    p.facing, p.property_age_years, p.furnishing, p.price, p.price_negotiable, p.deposit, p.maintenance,
+                                    p.ownership_type, p.possession_status, p.loan_available, p.brokerage_pct, p.available_from,
+                                    p.preferred_tenant, p.preferred_tenant_ids, p.amenity_ids, p.image_files, p.lease_months, p.video_url,
+                                    p.property_status, p.is_featured, p.allow_public_share, p.share_token, p.view_count, p.call_count,
+                                    p.whatsapp_count, p.share_count, p.last_viewed_at, p.listed_at, p.expires_at, p.status,
+                                    p.created_by, p.updated_by, p.created_at, p.updated_at, p.is_deleted,
+                                    c.name AS owner_name, c.mobile AS owner_mobile, c.alt_mobile AS owner_alt_mobile,
+                                    c.email AS owner_email, c.customer_type AS customer_type,
+                                    creator.full_name AS created_by_name, creator.mobile AS created_by_mobile
+                             FROM tbl_property p
+                             LEFT JOIN tbl_customer c ON c.id = p.owner_customer_id AND c.company_id = p.company_id
+                             LEFT JOIN tbl_employee creator ON creator.id = p.created_by AND creator.company_id = p.company_id
+                             WHERE p.company_id = $company_id AND p.is_deleted = 1
+                               " . ($mine === 1 && $employee_id > 0 ? "AND p.created_by = $employee_id" : "") . "
+                             ORDER BY p.updated_at DESC, p.id DESC");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $row['amenities']            = propertyIdList($row['amenity_ids']);
+                $row['preferred_tenant_ids'] = propertyIdList($row['preferred_tenant_ids']);
+                $row['images']               = [];
+
+                foreach (propertyImageNames($row['image_files']) as $index => $image_name) {
+                    $row['images'][] = [
+                        'id'         => $index + 1,
+                        'image_path' => $image_name,
+                        'image_url'  => apiUploadUrl('property_images', $image_name),
+                        'created_at' => $row['updated_at'] ?? $row['created_at'],
+                    ];
+                }
+                $rows[] = $row;
+            }
+            $response = ['status' => 'success', 'data' => $rows, 'total' => count($rows)];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load properties'];
+        }
+        break;
+
+    // ── DELETE (soft) ─────────────────────────────────────────────────────────
+    case 4:
+        if ($id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'Property ID is required']; break; }
+
+        $result = dbQ($sql, "UPDATE tbl_property SET is_deleted = 2, updated_at = NOW() WHERE id = $id AND company_id = $company_id AND is_deleted = 1");
+
+        if (!$result) {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to delete property'];
+        } elseif (mysqli_affected_rows($sql) == 0) {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Property not found'];
+        } else {
+            $response = ['status' => 'success', 'message' => 'Property deleted'];
+        }
+        break;
+
+    // ── ALL PROPERTIES: every company, no owner details (needs All Properties page permission) ─────────
+    case 7:
+        if ($employee_id <= 0) { $code = 401; $response = ['status' => 'error', 'message' => 'Employee ID is required']; break; }
+
+        $pageResult = dbQ($sql, "SELECT e.id
+                                 FROM tbl_employee e
+                                 JOIN tbl_employee_permission ep ON ep.employee_id = e.id AND ep.module = '/all-properties' AND ep.can_view = 1
+                                 JOIN tbl_company_page_permission cp ON cp.company_id = e.company_id AND cp.page_key = '/all-properties' AND cp.is_deleted = 1
+                                 WHERE e.id = $employee_id AND e.company_id = $company_id AND e.status = 1 AND e.is_deleted = 1
+                                 LIMIT 1");
+        if (!$pageResult || mysqli_num_rows($pageResult) == 0) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'All Properties permission is not enabled for this employee'];
+            break;
+        }
+
+        $result = dbQ($sql, "SELECT p.id, p.company_id, p.listing_type, p.category, p.title, p.bhk, p.bathrooms, p.balconies, p.carpet_area,
+                                    p.price, p.property_status, p.created_at, p.state_id, p.city_id, p.area_id, p.furnishing,
+                                    p.description, p.builtup_area, p.floor_no, p.total_floors, p.facing, p.property_age_years,
+                                    p.price_negotiable, p.deposit, p.maintenance, p.loan_available, p.available_from, p.lease_months,
+                                    p.amenity_ids, p.image_files,
+                                    IF(p.company_id = $company_id, c.name, NULL)         AS owner_name,
+                                    IF(p.company_id = $company_id, c.mobile, NULL)       AS owner_mobile,
+                                    IF(p.company_id = $company_id, c.alt_mobile, NULL)   AS owner_alt_mobile,
+                                    IF(p.company_id = $company_id, p.address, NULL)      AS address,
+                                    IF(p.company_id = $company_id, p.society_name, NULL) AS society_name,
+                                    IF(p.company_id = $company_id, p.landmark, NULL)     AS landmark,
+                                    ar.name AS area_name, ci.name AS city_name, st.name AS state_name, co.firm_name AS company_name,
+                                    creator.full_name AS created_by_name, creator.mobile AS created_by_mobile
+                             FROM tbl_property p
+                             LEFT JOIN tbl_area ar ON ar.id = p.area_id
+                             LEFT JOIN tbl_city ci ON ci.id = p.city_id
+                             LEFT JOIN tbl_state st ON st.id = p.state_id
+                             LEFT JOIN tbl_company co ON co.id = p.company_id
+                             LEFT JOIN tbl_customer c ON c.id = p.owner_customer_id AND c.company_id = p.company_id
+                             LEFT JOIN tbl_employee creator ON creator.id = p.created_by AND creator.company_id = p.company_id
+                             WHERE p.is_deleted = 1 AND (p.status = 1 OR p.company_id = $company_id)
+                             ORDER BY (p.company_id = $company_id) DESC, p.created_at DESC, p.id DESC");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $row['amenities'] = propertyIdList($row['amenity_ids']);
+                $row['images']    = array_map(fn($name) => apiUploadUrl('property_images', $name), propertyImageNames($row['image_files']));
+                unset($row['amenity_ids'], $row['image_files']);
+                $rows[] = $row;
+            }
+            $response = ['status' => 'success', 'data' => $rows, 'total' => count($rows)];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load all properties'];
+        }
+        break;
+
+    default:
+        $code     = 400;
+        $response = ['status' => 'error', 'message' => 'Invalid request type'];
+        logError('property', "Invalid request type: $type");
+}
+
+sendResponse('property', $response, $code);
+?>

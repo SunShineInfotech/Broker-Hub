@@ -11,6 +11,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
+// PHP warnings must not mix with JSON response
+ini_set('display_errors', '0');
+
+// Query errors are returned to our code, so we can show a proper message
+mysqli_report(MYSQLI_REPORT_OFF);
+
 date_default_timezone_set('Asia/Kolkata');
 $c_date = date('Y-m-d H:i:s');
 $date   = date('Y-m-d');
@@ -30,6 +36,17 @@ $LOG_FULL_PATH = $LOG_BASE_PATH . $LOG_MONTH_FOLDER . '/' . $LOG_DAY_FOLDER . '/
 
 // API usage log file (counts only)
 $USAGE_LOG_FILE = $LOG_BASE_PATH . 'api_usage.log';
+
+/* ============================================
+   UNEXPECTED ERROR - save in log and give proper JSON
+   ============================================ */
+set_exception_handler(function ($e) {
+    $apiName = basename($_SERVER['SCRIPT_FILENAME'] ?? 'api', '.php');
+    logError($apiName, $e->getMessage() . ' in ' . basename($e->getFile()) . ' line ' . $e->getLine());
+    http_response_code(500);
+    echo json_encode(['status' => 'error', 'message' => 'Something went wrong. Please try again']);
+    exit;
+});
 
 /* ============================================
    DATABASE CONNECTION - FIXED PASSWORD
@@ -52,7 +69,8 @@ if (mysqli_connect_errno()) {
         logMessage('DATABASE_ERROR', $error_msg);
     }
     
-    die(json_encode(['status' => 'error', 'message' => 'Database connection failed']));
+    http_response_code(503);
+    die(json_encode(['status' => 'error', 'message' => "We're experiencing a temporary issue. Please click Retry to try again."]));
 }
 
 // Set charset
@@ -61,7 +79,7 @@ mysqli_set_charset($sql, "utf8mb4");
 // Check and add OTP column if not exists
 $checkColumn = "SHOW COLUMNS FROM `tbl_employee` LIKE 'otp'";
 $result = mysqli_query($sql, $checkColumn);
-if (mysqli_num_rows($result) == 0) {
+if ($result && mysqli_num_rows($result) == 0) {
     // `access_pages` is not part of the current tbl_employee schema. Keep the
     // optional OTP column migration compatible with the schema used by this app.
     $alterQuery = "ALTER TABLE `tbl_employee` ADD COLUMN `otp` VARCHAR(10) NULL DEFAULT NULL AFTER `password_hash`";
@@ -131,7 +149,7 @@ function createLogDirectory($path) {
  * Log API request/response
  */
 function logMessage($apiName, $message, $type = 'INFO') {
-    global $LOG_ENABLED, $LOG_FULL_PATH, $USAGE_LOG_FILE;
+    global $LOG_ENABLED, $LOG_BASE_PATH, $LOG_FULL_PATH, $USAGE_LOG_FILE;
     
     if (!$LOG_ENABLED) {
         return false;
@@ -139,6 +157,11 @@ function logMessage($apiName, $message, $type = 'INFO') {
     
     // Create directory structure
     createLogDirectory($LOG_FULL_PATH);
+    
+    // Nobody can open log files from browser
+    if (!file_exists($LOG_BASE_PATH . '.htaccess')) {
+        file_put_contents($LOG_BASE_PATH . '.htaccess', "Require all denied\n");
+    }
     
     // Log file path
     $logFile = $LOG_FULL_PATH . $apiName . '.log';
@@ -163,8 +186,10 @@ function logMessage($apiName, $message, $type = 'INFO') {
     // Write to log file
     file_put_contents($logFile, $logEntry, FILE_APPEND | LOCK_EX);
     
-    // Update usage log
-    updateUsageLog($apiName);
+    // Update usage log (1 API call = 1 count, queries are not counted)
+    if ($type === 'REQUEST') {
+        updateUsageLog($apiName);
+    }
     
     return true;
 }
@@ -312,7 +337,7 @@ function apiActorId($data) {
 }
 
 function apiLogSanitize($value, $key = '') {
-    if (preg_match('/password|password_hash|otp|secret|token|aadhaar|pan_no|bank_account|bank_ifsc/i', $key)) return '[REDACTED]';
+    if (preg_match('/password|password_hash|otp|secret|token|aadhaar|pan_no|account_number|bank_account|bank_ifsc/i', $key)) return '[REDACTED]';
     if (!is_array($value)) return $value;
     $clean = [];
     foreach ($value as $childKey => $child) $clean[$childKey] = apiLogSanitize($child, (string)$childKey);
@@ -452,7 +477,8 @@ function cleanupOldLogs($days = 30) {
         if (is_dir($filePath)) {
             // Check month folder (format: MM-YYYY)
             if (preg_match('/^(\d{2})-(\d{4})$/', $file, $matches)) {
-                $monthDate = strtotime($matches[2] . '-' . $matches[1] . '-01');
+                // Last day of that month
+                $monthDate = strtotime(date('Y-m-t', strtotime($matches[2] . '-' . $matches[1] . '-01')));
                 if ($monthDate < $cutoff) {
                     // Delete entire month folder
                     deleteDirectory($filePath);
@@ -463,7 +489,7 @@ function cleanupOldLogs($days = 30) {
                         if ($dayFile === '.' || $dayFile === '..') continue;
                         $dayPath = $filePath . '/' . $dayFile;
                         if (is_dir($dayPath) && preg_match('/^\d{2}-\d{2}-\d{4}$/', $dayFile)) {
-                            $dayDate = strtotime(str_replace('-', '/', $dayFile));
+                            $dayDate = strtotime($dayFile);
                             if ($dayDate < $cutoff) {
                                 deleteDirectory($dayPath);
                             }
@@ -505,4 +531,11 @@ if ($LOG_ENABLED && rand(1, 100) === 1) { // 1% chance on each request
 if ($LOG_ENABLED && isset($sql) && $sql) {
     logMessage('SYSTEM', 'Database connected successfully', 'INFO');
 }
+
+// Auto-detect the current API name so every log line is tagged
+$CURRENT_API = basename($_SERVER['SCRIPT_FILENAME'] ?? 'api', '.php');
+
+// Load shared helpers (upload, sanitisation, query logger)
+require_once __DIR__ . '/function.php';
+
 ?>

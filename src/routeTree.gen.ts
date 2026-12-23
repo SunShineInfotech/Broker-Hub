@@ -18,6 +18,7 @@ import { Route as AttendanceReportRouteImport } from './routes/attendance-report
 import { Route as BuildersRouteImport } from './routes/builders'
 import { Route as CitiesRouteImport } from './routes/cities'
 import { Route as CompaniesRouteImport } from './routes/companies'
+import { Route as CompanyPropertiesRouteImport } from './routes/company-properties'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as EmployeeReportRouteImport } from './routes/employee-report'
 import { Route as EmployeesRouteImport } from './routes/employees'
@@ -127,6 +128,11 @@ const CitiesRoute = CitiesRouteImport.update({
 const CompaniesRoute = CompaniesRouteImport.update({
   id: '/companies',
   path: '/companies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompanyPropertiesRoute = CompanyPropertiesRouteImport.update({
+  id: '/company-properties',
+  path: '/company-properties',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CustomersRoute = CustomersRouteImport.update({
@@ -465,6 +471,7 @@ export interface FileRoutesByFullPath {
   '/builders': typeof BuildersRoute
   '/cities': typeof CitiesRoute
   '/companies': typeof CompaniesRouteWithChildren
+  '/company-properties': typeof CompanyPropertiesRoute
   '/customers': typeof CustomersRoute
   '/employee-report': typeof EmployeeReportRoute
   '/employees': typeof EmployeesRouteWithChildren
@@ -541,6 +548,7 @@ export interface FileRoutesByTo {
   '/builders': typeof BuildersRoute
   '/cities': typeof CitiesRoute
   '/companies': typeof CompaniesRouteWithChildren
+  '/company-properties': typeof CompanyPropertiesRoute
   '/customers': typeof CustomersRoute
   '/employee-report': typeof EmployeeReportRoute
   '/employees': typeof EmployeesRouteWithChildren
@@ -617,6 +625,7 @@ export interface FileRoutesById {
   '/builders': typeof BuildersRoute
   '/cities': typeof CitiesRoute
   '/companies': typeof CompaniesRouteWithChildren
+  '/company-properties': typeof CompanyPropertiesRoute
   '/customers': typeof CustomersRoute
   '/employee-report': typeof EmployeeReportRoute
   '/employees': typeof EmployeesRouteWithChildren
@@ -695,6 +704,7 @@ export interface FileRouteTypes {
     | '/builders'
     | '/cities'
     | '/companies'
+    | '/company-properties'
     | '/customers'
     | '/employee-report'
     | '/employees'
@@ -771,6 +781,7 @@ export interface FileRouteTypes {
     | '/builders'
     | '/cities'
     | '/companies'
+    | '/company-properties'
     | '/customers'
     | '/employee-report'
     | '/employees'
@@ -846,6 +857,7 @@ export interface FileRouteTypes {
     | '/builders'
     | '/cities'
     | '/companies'
+    | '/company-properties'
     | '/customers'
     | '/employee-report'
     | '/employees'
@@ -923,6 +935,7 @@ export interface RootRouteChildren {
   BuildersRoute: typeof BuildersRoute
   CitiesRoute: typeof CitiesRoute
   CompaniesRoute: typeof CompaniesRouteWithChildren
+  CompanyPropertiesRoute: typeof CompanyPropertiesRoute
   CustomersRoute: typeof CustomersRoute
   EmployeeReportRoute: typeof EmployeeReportRoute
   EmployeesRoute: typeof EmployeesRouteWithChildren
@@ -1031,6 +1044,13 @@ declare module '@tanstack/react-router' {
       path: '/companies'
       fullPath: '/companies'
       preLoaderRoute: typeof CompaniesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/company-properties': {
+      id: '/company-properties'
+      path: '/company-properties'
+      fullPath: '/company-properties'
+      preLoaderRoute: typeof CompanyPropertiesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/customers': {
@@ -1647,6 +1667,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuildersRoute: BuildersRoute,
   CitiesRoute: CitiesRoute,
   CompaniesRoute: CompaniesRouteWithChildren,
+  CompanyPropertiesRoute: CompanyPropertiesRoute,
   CustomersRoute: CustomersRoute,
   EmployeeReportRoute: EmployeeReportRoute,
   EmployeesRoute: EmployeesRouteWithChildren,

@@ -1,16 +1,147 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
-function stateRespond($data, $code = 200) { http_response_code($code); logResponse('state', $data); echo json_encode($data, JSON_UNESCAPED_UNICODE); mysqli_close($GLOBALS['sql']); exit; }
-function stateId($value) { return (is_int($value) || (is_string($value) && ctype_digit($value))) && (int)$value > 0 ? (int)$value : 0; }
-$post = json_decode(file_get_contents('php://input'), true); logRequest('state', is_array($post) ? $post : array());
-if (!is_array($post)) stateRespond(array('status'=>'error','message'=>'JSON object required'),400);
-$type = isset($post['type']) ? (int)$post['type'] : 0; $id = stateId(isset($post['id']) ? $post['id'] : (isset($post['state_id']) ? $post['state_id'] : null));
-if ($type === 3) { $where = 'is_deleted=1'; if ($id) $where .= ' AND id = '.$id; $r = mysqli_query($sql, 'SELECT id,name,code,status,created_by,updated_by,created_at,updated_at,is_deleted FROM tbl_state WHERE '.$where.' ORDER BY name'); if (!$r) { logError('state',mysqli_error($sql)); stateRespond(array('status'=>'error','message'=>'Unable to fetch states'),500); } $rows=array(); while($row=mysqli_fetch_assoc($r)) $rows[]=$row; stateRespond(array('status'=>'success','data'=>$rows,'total'=>count($rows))); }
-if ($type === 4) { if (!$id) stateRespond(array('status'=>'error','message'=>'Valid id required'),400); $r=mysqli_query($sql,'SELECT id FROM tbl_state WHERE id='.$id.' AND is_deleted=1'); if (!$r || !mysqli_num_rows($r)) stateRespond(array('status'=>'error','message'=>'State not found'),404); mysqli_begin_transaction($sql); $ok=mysqli_query($sql,'UPDATE tbl_area a JOIN tbl_city c ON c.id=a.city_id SET a.is_deleted=2,a.updated_at=NOW() WHERE c.state_id='.$id.' AND a.is_deleted=1') && mysqli_query($sql,'UPDATE tbl_city SET is_deleted=2,updated_at=NOW() WHERE state_id='.$id.' AND is_deleted=1') && mysqli_query($sql,'UPDATE tbl_state SET is_deleted=2,updated_at=NOW() WHERE id='.$id.' AND is_deleted=1'); if($ok){mysqli_commit($sql); stateRespond(array('status'=>'success','message'=>'State, its cities, and their areas deleted'));} mysqli_rollback($sql); logError('state',mysqli_error($sql)); stateRespond(array('status'=>'error','message'=>'Unable to delete state and child records'),500); }
-if ($type !== 1 && $type !== 2) stateRespond(array('status'=>'error','message'=>'type must be 1 add, 2 update, 3 list, or 4 delete'),400);
-$name=mysqli_real_escape_string($sql,trim((string)(isset($post['name'])?$post['name']:(isset($post['state_name'])?$post['state_name']:'')))); $code=strtoupper(trim((string)(isset($post['code'])?$post['code']:(isset($post['state_code'])?$post['state_code']:'')))); $code=mysqli_real_escape_string($sql,$code); $status=isset($post['status'])?(int)$post['status']:1;
-if($name==='' || strlen($name)>100 || strlen($code)>10 || $status<0 || $status>32767) stateRespond(array('status'=>'error','message'=>'Valid name, code, and status are required'),400);
-if($type===1){$created=stateId(isset($post['created_by'])?$post['created_by']:null);$q="INSERT INTO tbl_state(name,code,status,created_by) VALUES ('$name','$code',$status,".($created?:'NULL').')';}else{if(!$id)stateRespond(array('status'=>'error','message'=>'Valid id required'),400);$q="UPDATE tbl_state SET name='$name',code='$code',status=$status,updated_at=NOW()".(stateId(isset($post['updated_by'])?$post['updated_by']:null)?',updated_by='.stateId($post['updated_by']):'')." WHERE id=$id AND is_deleted=1";}
-if(!mysqli_query($sql,$q)){ $err=mysqli_errno($sql); logError('state',mysqli_error($sql)); stateRespond(array('status'=>'error','message'=>$err===1062?'State name already exists':'Unable to save state'),$err===1062?409:500); }
-$savedId=$type===1?mysqli_insert_id($sql):$id;$r=mysqli_query($sql,'SELECT id,name,code,status,created_by,updated_by,created_at,updated_at,is_deleted FROM tbl_state WHERE id='.$savedId); stateRespond(array('status'=>'success','message'=>$type===1?'State added':'State updated','data'=>mysqli_fetch_assoc($r)));
+// v1_api/state.php
+require_once 'dbconnection.php';
+
+$postData = json_decode(file_get_contents('php://input'), true);
+logRequest('state', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('state', ['status' => 'error', 'message' => 'No data received'], 400);
+}
+
+$bad_field = checkInput($postData);
+if ($bad_field != '') {
+    sendResponse('state', ['status' => 'error', 'message' => "Script or query is not allowed in $bad_field"], 400);
+}
+
+$type       = isset($postData['type'])       ? intval($postData['type'])       : 0;
+$id         = isset($postData['id'])         ? intval($postData['id'])         : (isset($postData['state_id']) ? intval($postData['state_id']) : 0);
+$state_name = isset($postData['name'])       ? trim($postData['name'])         : (isset($postData['state_name']) ? trim($postData['state_name']) : '');
+$state_code = isset($postData['code'])       ? trim($postData['code'])         : (isset($postData['state_code']) ? trim($postData['state_code']) : '');
+$status     = isset($postData['status'])     ? intval($postData['status'])     : 1;
+$created_by = isset($postData['created_by']) ? intval($postData['created_by']) : 0;
+$updated_by = isset($postData['updated_by']) ? intval($postData['updated_by']) : 0;
+
+$code     = 200;
+$response = ['status' => 'error', 'message' => 'Invalid request'];
+
+requirePageAction($sql, 'state', $postData, $type, ['/locations']);
+
+switch ($type) {
+    // ── ADD / UPDATE ──────────────────────────────────────────────────────────
+    case 1:
+    case 2:
+        if ($type == 2 && $id <= 0)         { $code = 400; $response = ['status' => 'error', 'message' => 'State ID is required'];                      break; }
+        if ($state_name === '')             { $code = 400; $response = ['status' => 'error', 'message' => 'State name is required'];                    break; }
+        if (mb_strlen($state_name) > 100)   { $code = 400; $response = ['status' => 'error', 'message' => 'State name can be maximum 100 characters'];  break; }
+        if (mb_strlen($state_code) > 10)    { $code = 400; $response = ['status' => 'error', 'message' => 'State code can be maximum 10 characters'];   break; }
+        if ($status < 0 || $status > 32767) { $code = 400; $response = ['status' => 'error', 'message' => 'Status is not valid'];                       break; }
+
+        $state_name = mysqli_real_escape_string($sql, $state_name);
+        $state_code = mysqli_real_escape_string($sql, strtoupper($state_code));
+
+        if ($type == 1) {
+            $created_value = $created_by > 0 ? $created_by : 'NULL';
+
+            $query = "INSERT INTO tbl_state
+                        (name, code, status, created_by)
+                      VALUES
+                        ('$state_name', '$state_code', $status, $created_value)";
+        } else {
+            $checkResult = dbQ($sql, "SELECT id FROM tbl_state WHERE id = $id AND is_deleted = 1");
+            if (!$checkResult || mysqli_num_rows($checkResult) == 0) {
+                $code     = 404;
+                $response = ['status' => 'error', 'message' => 'State not found'];
+                break;
+            }
+
+            $updated_clause = $updated_by > 0 ? ", updated_by = $updated_by" : '';
+
+            $query = "UPDATE tbl_state
+                      SET name       = '$state_name',
+                          code       = '$state_code',
+                          status     = $status,
+                          updated_at = NOW()
+                          $updated_clause
+                      WHERE id = $id AND is_deleted = 1";
+        }
+
+        if (dbQ($sql, $query)) {
+            if ($type == 1) {
+                $id = mysqli_insert_id($sql);
+            }
+
+            $result   = dbQ($sql, "SELECT id, name, code, status, created_by, updated_by, created_at, updated_at, is_deleted FROM tbl_state WHERE id = $id");
+            $response = [
+                'status'  => 'success',
+                'message' => $type == 1 ? 'State added' : 'State updated',
+                'data'    => mysqli_fetch_assoc($result),
+            ];
+        } else {
+            if (mysqli_errno($sql) == 1062) {
+                $code     = 409;
+                $response = ['status' => 'error', 'message' => 'State name already exists'];
+            } else {
+                $code     = 500;
+                $response = ['status' => 'error', 'message' => 'Unable to save state'];
+            }
+        }
+        break;
+
+    // ── SELECT ALL ────────────────────────────────────────────────────────────
+    case 3:
+        $where = "is_deleted = 1";
+        if ($id > 0) { $where .= " AND id = $id"; }
+
+        $result = dbQ($sql, "SELECT id, name, code, status, created_by, updated_by, created_at, updated_at, is_deleted
+                             FROM tbl_state
+                             WHERE $where
+                             ORDER BY name");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            $response = ['status' => 'success', 'data' => $rows, 'total' => count($rows)];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to fetch states'];
+        }
+        break;
+
+    // ── DELETE (soft) - state, its cities and areas ───────────────────────────
+    case 4:
+        if ($id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'State ID is required']; break; }
+
+        $checkResult = dbQ($sql, "SELECT id FROM tbl_state WHERE id = $id AND is_deleted = 1");
+        if (!$checkResult || mysqli_num_rows($checkResult) == 0) {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'State not found'];
+            break;
+        }
+
+        mysqli_begin_transaction($sql);
+
+        $areaDelete  = dbQ($sql, "UPDATE tbl_area a JOIN tbl_city c ON c.id = a.city_id SET a.is_deleted = 2, a.updated_at = NOW() WHERE c.state_id = $id AND a.is_deleted = 1");
+        $cityDelete  = dbQ($sql, "UPDATE tbl_city SET is_deleted = 2, updated_at = NOW() WHERE state_id = $id AND is_deleted = 1");
+        $stateDelete = dbQ($sql, "UPDATE tbl_state SET is_deleted = 2, updated_at = NOW() WHERE id = $id AND is_deleted = 1");
+
+        if ($areaDelete && $cityDelete && $stateDelete) {
+            mysqli_commit($sql);
+            $response = ['status' => 'success', 'message' => 'State, its cities, and their areas deleted'];
+        } else {
+            mysqli_rollback($sql);
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to delete state and child records'];
+        }
+        break;
+
+    default:
+        $code     = 400;
+        $response = ['status' => 'error', 'message' => 'Invalid request type'];
+        logError('state', "Invalid request type: $type");
+}
+
+sendResponse('state', $response, $code);
 ?>

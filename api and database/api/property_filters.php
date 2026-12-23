@@ -1,31 +1,63 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
+// v1_api/property_filters.php
+require_once 'dbconnection.php';
 
-function propertyFilterRespond($data, $code = 200) {
-    http_response_code($code);
-    logResponse('property_filters', $data);
-    echo json_encode($data, JSON_UNESCAPED_UNICODE);
-    mysqli_close($GLOBALS['sql']);
-    exit;
+$postData = json_decode(file_get_contents('php://input'), true);
+logRequest('property_filters', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('property_filters', ['status' => 'error', 'message' => 'No data received'], 400);
 }
 
-$post = json_decode(file_get_contents('php://input'), true);
-logRequest('property_filters', is_array($post) ? $post : []);
-if (!is_array($post)) propertyFilterRespond(['status'=>'error','message'=>'JSON object required'],400);
+$type     = isset($postData['type'])     ? intval($postData['type'])     : 0;
+$state_id = isset($postData['state_id']) ? intval($postData['state_id']) : 0;
+$city_id  = isset($postData['city_id'])  ? intval($postData['city_id'])  : 0;
 
-$type = (int)($post['type'] ?? 0);
-$stateId = filter_var($post['state_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) ?: 0;
-$cityId = filter_var($post['city_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) ?: 0;
-if ($type === 1) {
-    $result = mysqli_query($sql, 'SELECT id,name FROM tbl_state WHERE status=1 AND is_deleted=1 ORDER BY name');
-} elseif ($type === 2 && $stateId) {
-    $result = mysqli_query($sql, "SELECT id,name FROM tbl_city WHERE state_id=$stateId AND status=1 AND is_deleted=1 ORDER BY name");
-} elseif ($type === 3 && $stateId && $cityId) {
-    $result = mysqli_query($sql, "SELECT id,name FROM tbl_area WHERE state_id=$stateId AND city_id=$cityId AND status=1 AND is_deleted=1 ORDER BY name");
-} else {
-    propertyFilterRespond(['status'=>'error','message'=>'Valid filter type and parent location are required'],400);
+$code     = 200;
+$query    = '';
+$response = ['status' => 'error', 'message' => 'Invalid request'];
+
+switch ($type) {
+    // ── STATE LIST ────────────────────────────────────────────────────────────
+    case 1:
+        $query = "SELECT id, name FROM tbl_state WHERE status = 1 AND is_deleted = 1 ORDER BY name";
+        break;
+
+    // ── CITY LIST ─────────────────────────────────────────────────────────────
+    case 2:
+        if ($state_id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'State is required']; break; }
+
+        $query = "SELECT id, name FROM tbl_city WHERE state_id = $state_id AND status = 1 AND is_deleted = 1 ORDER BY name";
+        break;
+
+    // ── AREA LIST ─────────────────────────────────────────────────────────────
+    case 3:
+        if ($state_id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'State is required']; break; }
+        if ($city_id <= 0)  { $code = 400; $response = ['status' => 'error', 'message' => 'City is required'];  break; }
+
+        $query = "SELECT id, name FROM tbl_area WHERE state_id = $state_id AND city_id = $city_id AND status = 1 AND is_deleted = 1 ORDER BY name";
+        break;
+
+    default:
+        $code     = 400;
+        $response = ['status' => 'error', 'message' => 'Invalid request type'];
+        logError('property_filters', "Invalid request type: $type");
 }
-if (!$result) { logError('property_filters', mysqli_error($sql)); propertyFilterRespond(['status'=>'error','message'=>'Unable to load property filters'],500); }
-$rows=[]; while($row=mysqli_fetch_assoc($result)) $rows[]=$row;
-propertyFilterRespond(['status'=>'success','data'=>$rows]);
+
+if ($query != '') {
+    $result = dbQ($sql, $query);
+
+    if ($result) {
+        $rows = [];
+        while ($row = mysqli_fetch_assoc($result)) {
+            $rows[] = $row;
+        }
+        $response = ['status' => 'success', 'data' => $rows];
+    } else {
+        $code     = 500;
+        $response = ['status' => 'error', 'message' => 'Unable to load property filters'];
+    }
+}
+
+sendResponse('property_filters', $response, $code);
 ?>

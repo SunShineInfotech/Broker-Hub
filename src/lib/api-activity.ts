@@ -26,7 +26,16 @@ if (typeof window !== "undefined" && !(window as FetchWindow).__trackDeskApiFetc
     if (!isApiRequest(input)) return originalFetch(input, init);
     active += 1;
     publish(active);
-    return originalFetch(input, init).finally(() => {
+    return originalFetch(input, init).then(response => {
+      if(response.status===503) window.dispatchEvent(new Event("brokerhub:temporary-issue"));
+      else if(response.headers.get("content-type")?.includes("application/json")){
+        void response.clone().json().then((body:{message?:string})=>{
+          if(body.message==="Database connection failed"||body.message==="We're experiencing a temporary issue. Please click Retry to try again.")
+            window.dispatchEvent(new Event("brokerhub:temporary-issue"));
+        }).catch(()=>{});
+      }
+      return response;
+    }).finally(() => {
       active = Math.max(0, active - 1);
       publish(active);
     });

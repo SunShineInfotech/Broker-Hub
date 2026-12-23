@@ -1,3 +1,5 @@
+import { displayDate } from "@/lib/display-date";
+import { lastMonthDate } from "@/lib/date-defaults";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ExternalLink, Image as ImageIcon, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -25,7 +27,7 @@ const base = (import.meta.env["VITE_API_URL"] || "").replace(/\/+$/, "");
 const localDate = (date = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 const dateDaysAgo = (days: number) => { const parts = localDate().split("-").map(Number); const date = new Date(Date.UTC(parts[0]!, parts[1]! - 1, parts[2]!)); date.setUTCDate(date.getUTCDate() - days); return date.toISOString().slice(0, 10); };
 const timeText = (value: string | null) => value ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(value.replace(" ", "T") + (value.includes("+") || value.endsWith("Z") ? "" : "+05:30"))) : "—";
-const dateText = (value: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" }).format(new Date(`${value}T00:00:00+05:30`));
+const dateText = (value: string) => displayDate(value);
 const durationText = (value: number | null) => value == null ? "—" : `${Math.floor(value / 60)}h ${value % 60}m`;
 const statusText = (status: number | null) => status === 1 ? "Full day" : status === 2 ? "Half day" : status === 3 ? "Short day" : "In progress";
 const eventFields = [
@@ -88,7 +90,7 @@ export function MyAttendancePage() {
   const employee = useEmployeeSession();
   const { setRow: setTimerRow } = useAttendanceTimer();
   const companyId = Number(employee?.["company_id"]), employeeId = Number(employee?.["id"]);
-  const [range, setRange] = useState({ start: dateDaysAgo(29), end: localDate() });
+  const [range, setRange] = useState({ start: lastMonthDate(), end: localDate() });
   const [rows, setRows] = useState<Attendance[]>([]);
   const [loading, setLoading] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const load = useCallback(async () => {
@@ -116,7 +118,7 @@ function AttendanceTeamPage({ todayOnly }: { todayOnly: boolean }) {
   const today = localDate();
   const [employees, setEmployees] = useState<Employee[]>([]), [rows, setRows] = useState<Attendance[]>([]);
   const [canManage, setCanManage] = useState(false), [selected, setSelected] = useState("all");
-  const [range, setRange] = useState({ start: dateDaysAgo(29), end: today });
+  const [range, setRange] = useState({ start: lastMonthDate(), end: today });
   const [loading, setLoading] = useState(false), [busyId, setBusyId] = useState<number|null>(null), [searched, setSearched] = useState(todayOnly), [error, setError] = useState("");
   const loadEmployees = useCallback(async()=>{
     if(!companyId||!employeeId){setError("Employee session is missing. Sign in again.");return;}

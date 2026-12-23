@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { TrackDeskShell } from "../components/trackdesk-app";
 import { Toaster } from "../components/ui/sonner";
+import { TemporaryIssue } from "../components/ui/temporary-issue";
 import { ApiLoadingIndicator } from "../components/ui/api-loading-indicator";
 import faviconUrl from "../logo/faviocn.png";
 
@@ -135,6 +136,7 @@ function RootComponent() {
       </TrackDeskShell>
       <Toaster />
       <ApiLoadingIndicator />
+      <TemporaryIssue />
     </QueryClientProvider>
   );
 }

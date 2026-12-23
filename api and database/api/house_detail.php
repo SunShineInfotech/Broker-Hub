@@ -1,8 +1,130 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
-function houseRespond($d,$c=200){http_response_code($c);logResponse('house_detail',$d);echo json_encode($d,JSON_UNESCAPED_UNICODE);mysqli_close($GLOBALS['sql']);exit;}
-$p=json_decode(file_get_contents('php://input'),true);logRequest('house_detail',is_array($p)?$p:[]);if(!is_array($p))houseRespond(['status'=>'error','message'=>'JSON object required'],400);$type=(int)($p['type']??0);$company=(int)($p['company_id']??0);$id=(int)($p['id']??0);if($company<1)houseRespond(['status'=>'error','message'=>'company_id required'],400);
-if($type===3){$site=(int)($p['site_id']??0);$wing=(int)($p['wing_id']??0);$w="company_id=$company AND is_deleted=1".($site?" AND site_id=$site":"").($wing?" AND wing_id=$wing":"");$r=mysqli_query($sql,"SELECT id,company_id,site_id,wing_id,wing_name,floor_no,flat_no,property_type,bhk,sqft,status,booked_by_customer_id FROM tbl_house_detail WHERE $w ORDER BY site_id,wing_name,floor_no,flat_no");if(!$r){logError('house_detail',mysqli_error($sql));houseRespond(['status'=>'error','message'=>'Unable to load house details'],500);}$rows=[];while($x=mysqli_fetch_assoc($r))$rows[]=$x;houseRespond(['status'=>'success','data'=>$rows,'total'=>count($rows)]);}
-if($type===4){if($id<1)houseRespond(['status'=>'error','message'=>'id required'],400);$check=mysqli_query($sql,"SELECT booked_by_customer_id FROM tbl_house_detail WHERE id=$id AND company_id=$company AND is_deleted=1 LIMIT 1");$row=$check?mysqli_fetch_assoc($check):null;if(!$row)houseRespond(['status'=>'error','message'=>'Flat not found'],404);if(!empty($row['booked_by_customer_id']))houseRespond(['status'=>'error','message'=>'A booked unit cannot be deleted'],409);$ok=mysqli_query($sql,"UPDATE tbl_house_detail SET is_deleted=2,updated_at=NOW() WHERE id=$id AND company_id=$company AND is_deleted=1");if(!$ok){logError('house_detail',mysqli_error($sql));houseRespond(['status'=>'error','message'=>'Unable to delete flat'],500);}if(!mysqli_affected_rows($sql))houseRespond(['status'=>'error','message'=>'Flat not found'],404);houseRespond(['status'=>'success','message'=>'Flat deleted']);}
-if($type!==2||$id<1)houseRespond(['status'=>'error','message'=>'type 2 update requires id'],400);$current=mysqli_query($sql,"SELECT bhk,sqft,property_type,status,booked_by_customer_id FROM tbl_house_detail WHERE id=$id AND company_id=$company AND is_deleted=1");$old=$current?mysqli_fetch_assoc($current):null;if(!$old)houseRespond(['status'=>'error','message'=>'Flat not found'],404);$bhk=array_key_exists('bhk',$p)?(int)$p['bhk']:(int)$old['bhk'];$sqft=array_key_exists('sqft',$p)?(float)$p['sqft']:(float)$old['sqft'];$property=array_key_exists('property_type',$p)?(int)$p['property_type']:(int)$old['property_type'];$status=array_key_exists('status',$p)?(int)$p['status']:(int)$old['status'];if($bhk<0||$sqft<=0||!in_array($property,[1,2,3,4],true)||!in_array($status,[1,2],true))houseRespond(['status'=>'error','message'=>'Valid type, BHK, SQFT and status required'],400);if((int)$old['booked_by_customer_id']>0&&$status===1)houseRespond(['status'=>'error','message'=>'A booked unit cannot be marked available until its booking is cancelled'],409);$q=mysqli_query($sql,"UPDATE tbl_house_detail SET bhk=$bhk,sqft=$sqft,property_type=$property,status=$status,updated_at=NOW() WHERE id=$id AND company_id=$company AND is_deleted=1");if(!$q){logError('house_detail',mysqli_error($sql));houseRespond(['status'=>'error','message'=>'Unable to update flat'],500);}houseRespond(['status'=>'success','message'=>'House details updated']);
+// v1_api/house_detail.php
+require_once 'dbconnection.php';
+
+$postData = json_decode(file_get_contents('php://input'), true);
+logRequest('house_detail', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('house_detail', ['status' => 'error', 'message' => 'No data received'], 400);
+}
+
+$type       = isset($postData['type'])       ? intval($postData['type'])       : 0;
+$company_id = isset($postData['company_id']) ? intval($postData['company_id']) : 0;
+$id         = isset($postData['id'])         ? intval($postData['id'])         : 0;
+$site_id    = isset($postData['site_id'])    ? intval($postData['site_id'])    : 0;
+$wing_id    = isset($postData['wing_id'])    ? intval($postData['wing_id'])    : 0;
+
+if ($company_id <= 0) {
+    sendResponse('house_detail', ['status' => 'error', 'message' => 'Company ID is required'], 400);
+}
+
+$code     = 200;
+$response = ['status' => 'error', 'message' => 'Invalid request'];
+
+requirePageAction($sql, 'house_detail', $postData, $type, ['/units']);
+
+switch ($type) {
+    // ── UPDATE ────────────────────────────────────────────────────────────────
+    case 2:
+        if ($id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'Flat ID is required']; break; }
+
+        $checkResult = dbQ($sql, "SELECT bhk, sqft, property_type, status, booked_by_customer_id
+                                  FROM tbl_house_detail
+                                  WHERE id = $id AND company_id = $company_id AND is_deleted = 1");
+        $oldData = $checkResult ? mysqli_fetch_assoc($checkResult) : null;
+        if (!$oldData) {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Flat not found'];
+            break;
+        }
+
+        // If value is not sent then old value stays
+        $bhk           = array_key_exists('bhk', $postData)           ? intval($postData['bhk'])           : (int)$oldData['bhk'];
+        $sqft          = array_key_exists('sqft', $postData)          ? floatval($postData['sqft'])        : (float)$oldData['sqft'];
+        $property_type = array_key_exists('property_type', $postData) ? intval($postData['property_type']) : (int)$oldData['property_type'];
+        $status        = array_key_exists('status', $postData)        ? intval($postData['status'])        : (int)$oldData['status'];
+
+        if ($property_type < 1 || $property_type > 4) { $code = 400; $response = ['status' => 'error', 'message' => 'Property type is not valid'];    break; }
+        if ($bhk < 0)                                 { $code = 400; $response = ['status' => 'error', 'message' => 'BHK is not valid'];              break; }
+        if ($sqft <= 0)                               { $code = 400; $response = ['status' => 'error', 'message' => 'SQFT must be greater than 0'];   break; }
+        if ($status != 1 && $status != 2)             { $code = 400; $response = ['status' => 'error', 'message' => 'Status is not valid'];           break; }
+
+        if ((int)$oldData['booked_by_customer_id'] > 0 && $status == 1) {
+            $code     = 409;
+            $response = ['status' => 'error', 'message' => 'A booked unit cannot be marked available until its booking is cancelled'];
+            break;
+        }
+
+        $query = "UPDATE tbl_house_detail
+                  SET bhk           = $bhk,
+                      sqft          = $sqft,
+                      property_type = $property_type,
+                      status        = $status,
+                      updated_at    = NOW()
+                  WHERE id = $id AND company_id = $company_id AND is_deleted = 1";
+
+        if (dbQ($sql, $query)) {
+            $response = ['status' => 'success', 'message' => 'House details updated'];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to update flat'];
+        }
+        break;
+
+    // ── SELECT ALL ────────────────────────────────────────────────────────────
+    case 3:
+        $where = "company_id = $company_id AND is_deleted = 1";
+        if ($site_id > 0) { $where .= " AND site_id = $site_id"; }
+        if ($wing_id > 0) { $where .= " AND wing_id = $wing_id"; }
+
+        $result = dbQ($sql, "SELECT id, company_id, site_id, wing_id, wing_name, floor_no, flat_no, property_type, bhk, sqft, status, booked_by_customer_id
+                             FROM tbl_house_detail
+                             WHERE $where
+                             ORDER BY site_id, wing_name, floor_no, flat_no");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            $response = ['status' => 'success', 'data' => $rows, 'total' => count($rows)];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load house details'];
+        }
+        break;
+
+    // ── DELETE (soft) ─────────────────────────────────────────────────────────
+    case 4:
+        if ($id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'Flat ID is required']; break; }
+
+        $checkResult = dbQ($sql, "SELECT booked_by_customer_id FROM tbl_house_detail WHERE id = $id AND company_id = $company_id AND is_deleted = 1 LIMIT 1");
+        $oldData     = $checkResult ? mysqli_fetch_assoc($checkResult) : null;
+        if (!$oldData) {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Flat not found'];
+            break;
+        }
+        if (!empty($oldData['booked_by_customer_id'])) {
+            $code     = 409;
+            $response = ['status' => 'error', 'message' => 'A booked unit cannot be deleted'];
+            break;
+        }
+
+        if (dbQ($sql, "UPDATE tbl_house_detail SET is_deleted = 2, updated_at = NOW() WHERE id = $id AND company_id = $company_id AND is_deleted = 1")) {
+            $response = ['status' => 'success', 'message' => 'Flat deleted'];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to delete flat'];
+        }
+        break;
+
+    default:
+        $code     = 400;
+        $response = ['status' => 'error', 'message' => 'Invalid request type'];
+        logError('house_detail', "Invalid request type: $type");
+}
+
+sendResponse('house_detail', $response, $code);
 ?>

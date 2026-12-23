@@ -1,147 +1,243 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
-require_once __DIR__ . '/employee_hierarchy.php';
+// v1_api/attendance.php
+require_once 'dbconnection.php';
+require_once 'employee_hierarchy.php';
+
 mysqli_query($sql, "SET time_zone = '+05:30'");
 
-function attendanceRespond($data, $code = 200) {
-    http_response_code($code);
-    logResponse('attendance', $data);
-    echo json_encode($data, JSON_UNESCAPED_UNICODE);
-    mysqli_close($GLOBALS['sql']);
-    exit;
+// FormData (with image) → $_POST, otherwise JSON
+$postData = isset($_POST['type']) ? $_POST : json_decode(file_get_contents('php://input'), true);
+logRequest('attendance', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('attendance', ['status' => 'error', 'message' => 'No data received'], 400);
 }
 
-$post = isset($_POST['type']) ? $_POST : json_decode(file_get_contents('php://input'), true);
-logRequest('attendance', is_array($post) ? $post : []);
-if (!is_array($post)) attendanceRespond(['status' => 'error', 'message' => 'JSON object or multipart form data required'], 400);
-
-$type = (int)($post['type'] ?? 0);
-$companyId = filter_var($post['company_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
-$actorId = filter_var($post['employee_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
-if (!$companyId || !$actorId) attendanceRespond(['status' => 'error', 'message' => 'Valid employee and company session required'], 401);
-
-$actorQuery = mysqli_query($sql, "SELECT e.id,e.company_id,e.role_id,e.is_owner FROM tbl_employee e JOIN tbl_company c ON c.id=e.company_id WHERE e.id=$actorId AND e.company_id=$companyId AND e.status=1 AND e.is_deleted=1 AND c.status=1 AND c.is_deleted=1 LIMIT 1");
-$actor = $actorQuery ? mysqli_fetch_assoc($actorQuery) : null;
-if (!$actor) attendanceRespond(['status' => 'error', 'message' => 'Employee or company is inactive. Sign in again.'], 401);
-$roleId = (int)$actor['role_id'];
-$isOwner = (int)$actor['is_owner'] === 1;
-$permissionQuery = mysqli_query($sql, "SELECT can_view,can_edit FROM tbl_role_permission WHERE role_id=$roleId AND module='attendance' LIMIT 1");
-$permission = $permissionQuery ? mysqli_fetch_assoc($permissionQuery) : null;
-$canView = $isOwner || (int)($permission['can_view'] ?? 0) === 1;
-$canEdit = $isOwner || (int)($permission['can_edit'] ?? 0) === 1;
-
-if ($type === 5) {
-    if (!$canView) attendanceRespond(['status' => 'error', 'message' => 'You do not have permission to view company attendance'], 403);
-    $employees = employeeHierarchyList($sql,$companyId,$actorId);
-    
-    attendanceRespond(['status' => 'success', 'data' => $employees, 'can_manage' => $canEdit, 'employees'=>employeeHierarchyList($sql,$companyId,$actorId)]);
+$bad_field = checkInput($postData);
+if ($bad_field != '') {
+    sendResponse('attendance', ['status' => 'error', 'message' => "Script or query is not allowed in $bad_field"], 400);
 }
 
-if ($type === 3) {
-    $start = trim((string)($post['start_date'] ?? ''));
-    $end = trim((string)($post['end_date'] ?? ''));
-    $targetId = filter_var($post['target_employee_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
-    $dateValid = static function ($value) { $date = DateTime::createFromFormat('!Y-m-d', $value); return $date && $date->format('Y-m-d') === $value; };
-    if (!$dateValid($start) || !$dateValid($end) || $start > $end) attendanceRespond(['status' => 'error', 'message' => 'Valid start_date and end_date are required'], 400);
-    $selected = filter_var($post['filter_employee_id'] ?? $post['target_employee_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0; if ($selected && !in_array($selected, employeeHierarchyIds($sql,$companyId,$actorId), true)) attendanceRespond(['status'=>'error','message'=>'Employee is outside your reporting team'],403); $targetId=$selected;
-    if ($targetId) {
-        if (!in_array($targetId, employeeHierarchyIds($sql,$companyId,$actorId), true)) attendanceRespond(['status'=>'error','message'=>'Employee is outside your reporting team'],403); $targetQuery = mysqli_query($sql, "SELECT id FROM tbl_employee WHERE id=$targetId AND company_id=$companyId AND status=1 AND is_deleted=1 LIMIT 1");
-        if (!$targetQuery || !mysqli_num_rows($targetQuery)) attendanceRespond(['status' => 'error', 'message' => 'Active employee not found in this company'], 404);
-    }
-    $scope = employeeHierarchySql($sql,$companyId,$actorId,'a.employee_id',$targetId);
-    $result = mysqli_query($sql, "SELECT a.*,e.full_name,e.designation FROM tbl_attendance a JOIN tbl_employee e ON e.id=a.employee_id WHERE a.company_id=$companyId AND a.work_date BETWEEN '".mysqli_real_escape_string($sql,$start)."' AND '".mysqli_real_escape_string($sql,$end)."' AND a.is_deleted IN (0,1) AND $scope ORDER BY a.work_date DESC,e.full_name");
-    if (!$result) { logError('attendance', mysqli_error($sql)); attendanceRespond(['status' => 'error', 'message' => 'Unable to fetch attendance'], 500); }
-    $rows = [];
-    while ($row = mysqli_fetch_assoc($result)) { foreach (['check_in_image','lunch1_start_image','lunch1_stop_image','lunch2_start_image','lunch2_stop_image','check_out_image'] as $field) $row[$field . '_url'] = apiUploadUrl('attendance', $row[$field] ?? ''); $rows[] = $row; }
-    attendanceRespond(['status' => 'success', 'data' => $rows, 'total' => count($rows), 'can_manage' => $canEdit, 'employees'=>employeeHierarchyList($sql,$companyId,$actorId)]);
+$type               = isset($postData['type'])               ? intval($postData['type'])               : 0;
+$company_id         = isset($postData['company_id'])         ? intval($postData['company_id'])         : 0;
+$employee_id        = isset($postData['employee_id'])        ? intval($postData['employee_id'])        : 0;
+$target_employee_id = isset($postData['target_employee_id']) ? intval($postData['target_employee_id']) : 0;
+$filter_employee_id = isset($postData['filter_employee_id']) ? intval($postData['filter_employee_id']) : $target_employee_id;
+$start_date         = isset($postData['start_date'])         ? trim($postData['start_date'])           : '';
+$end_date           = isset($postData['end_date'])           ? trim($postData['end_date'])             : '';
+$action             = isset($postData['action'])             ? trim($postData['action'])               : '';
+$lat                = isset($postData['lat'])                ? trim($postData['lat'])                  : '';
+$lng                = isset($postData['lng'])                ? trim($postData['lng'])                  : '';
+
+if ($company_id <= 0)  { sendResponse('attendance', ['status' => 'error', 'message' => 'Company ID is required'], 401); }
+if ($employee_id <= 0) { sendResponse('attendance', ['status' => 'error', 'message' => 'Employee ID is required'], 401); }
+
+$employee = getActiveEmployee($sql, $company_id, $employee_id);
+if (!$employee) {
+    sendResponse('attendance', ['status' => 'error', 'message' => 'Employee or company is inactive. Sign in again.'], 401);
 }
 
-if ($type !== 1) attendanceRespond(['status' => 'error', 'message' => 'type must be 1 action, 3 list, or 5 employee list'], 400);
-$targetId = filter_var($post['target_employee_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
-$targetId = $targetId ?: $actorId;
-if ($targetId !== $actorId && !$canEdit) attendanceRespond(['status' => 'error', 'message' => 'You do not have permission to change another employee attendance'], 403);
-if (!in_array($targetId, employeeHierarchyIds($sql,$companyId,$actorId), true)) attendanceRespond(['status'=>'error','message'=>'Employee is outside your reporting team'],403); $targetQuery = mysqli_query($sql, "SELECT id FROM tbl_employee WHERE id=$targetId AND company_id=$companyId AND status=1 AND is_deleted=1 LIMIT 1");
-if (!$targetQuery || !mysqli_num_rows($targetQuery)) attendanceRespond(['status' => 'error', 'message' => 'Active employee not found in this company'], 404);
+$permission = getPermission($sql, $employee, 'attendance');
 
-$actions = [
-    'check_in' => ['at' => 'check_in_at', 'lat' => 'check_in_lat', 'lng' => 'check_in_lng', 'image' => 'check_in_image'],
-    'lunch1_start' => ['at' => 'lunch1_start_at', 'lat' => 'lunch1_start_lat', 'lng' => 'lunch1_start_lng', 'image' => 'lunch1_start_image'],
-    'lunch1_stop' => ['at' => 'lunch1_stop_at', 'lat' => 'lunch1_stop_lat', 'lng' => 'lunch1_stop_lng', 'image' => 'lunch1_stop_image'],
-    'lunch2_start' => ['at' => 'lunch2_start_at', 'lat' => 'lunch2_start_lat', 'lng' => 'lunch2_start_lng', 'image' => 'lunch2_start_image'],
-    'lunch2_stop' => ['at' => 'lunch2_stop_at', 'lat' => 'lunch2_stop_lat', 'lng' => 'lunch2_stop_lng', 'image' => 'lunch2_stop_image'],
-    'check_out' => ['at' => 'check_out_at', 'lat' => 'check_out_lat', 'lng' => 'check_out_lng', 'image' => 'check_out_image'],
-];
-$action = (string)($post['action'] ?? '');
-if (!isset($actions[$action])) attendanceRespond(['status' => 'error', 'message' => 'Unknown attendance action'], 400);
-$columns = $actions[$action];
-$lat = trim((string)($post['lat'] ?? ''));
-$lng = trim((string)($post['lng'] ?? ''));
-if (($lat === '') !== ($lng === '')) attendanceRespond(['status' => 'error', 'message' => 'Latitude and longitude must be provided together'], 400);
-if ($lat !== '' && (!is_numeric($lat) || !is_numeric($lng) || abs((float)$lat) > 90 || abs((float)$lng) > 180)) attendanceRespond(['status' => 'error', 'message' => 'Valid coordinates are required'], 400);
+$code     = 200;
+$response = ['status' => 'error', 'message' => 'Invalid request'];
 
-$imageName = null;
-$imageFile = $_FILES['image'] ?? null;
-if ($imageFile && $imageFile['error'] !== UPLOAD_ERR_NO_FILE) {
-    if ($imageFile['error'] !== UPLOAD_ERR_OK || $imageFile['size'] <= 0 || $imageFile['size'] > 5 * 1024 * 1024) attendanceRespond(['status' => 'error', 'message' => 'Attendance image must be 5 MB or smaller'], 400);
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($imageFile['tmp_name']);
-    $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-    if (!isset($extensions[$mime]) || @getimagesize($imageFile['tmp_name']) === false) attendanceRespond(['status' => 'error', 'message' => 'Attendance image must be a valid JPG, PNG, or WEBP'], 400);
+switch ($type) {
+    // ── ATTENDANCE STEP (check in, lunch, check out) ──────────────────────────
+    case 1:
+        $steps = ['check_in', 'lunch1_start', 'lunch1_stop', 'lunch2_start', 'lunch2_stop', 'check_out'];
+
+        if ($target_employee_id <= 0) {
+            $target_employee_id = $employee_id;
+        }
+
+        if ($action === '')              { $code = 400; $response = ['status' => 'error', 'message' => 'Attendance action is required']; break; }
+        if (!in_array($action, $steps))  { $code = 400; $response = ['status' => 'error', 'message' => 'Unknown attendance action'];     break; }
+
+        if ($target_employee_id != $employee_id && !$permission['can_edit']) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'You do not have permission to change another employee attendance'];
+            break;
+        }
+        if (!in_array($target_employee_id, employeeHierarchyIds($sql, $company_id, $employee_id))) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'Employee is outside your reporting team'];
+            break;
+        }
+
+        if ($lat === '' && $lng !== '')  { $code = 400; $response = ['status' => 'error', 'message' => 'Latitude is required'];  break; }
+        if ($lat !== '' && $lng === '')  { $code = 400; $response = ['status' => 'error', 'message' => 'Longitude is required']; break; }
+        if ($lat !== '' && (!is_numeric($lat) || abs($lat) > 90))  { $code = 400; $response = ['status' => 'error', 'message' => 'Latitude is not valid'];  break; }
+        if ($lng !== '' && (!is_numeric($lng) || abs($lng) > 180)) { $code = 400; $response = ['status' => 'error', 'message' => 'Longitude is not valid']; break; }
+
+        // Today record of employee
+        $result = dbQ($sql, "SELECT * FROM tbl_attendance
+                             WHERE company_id = $company_id AND employee_id = $target_employee_id AND work_date = '$date' AND is_deleted IN (0, 1)
+                             LIMIT 1");
+        if (!$result) {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to read current attendance'];
+            break;
+        }
+        $record = mysqli_fetch_assoc($result);
+
+        // Check steps are in proper order
+        $step_error = '';
+        if (!empty($record[$action . '_at'])) {
+            $step_error = 'This attendance step is already recorded';
+        } elseif ($action === 'check_in' && $record) {
+            $step_error = 'Today’s check in is already recorded';
+        } elseif ($action !== 'check_in' && empty($record['check_in_at'])) {
+            $step_error = 'Check in before recording another attendance step';
+        } elseif (!empty($record['check_out_at'])) {
+            $step_error = 'Attendance is already checked out for today';
+        } elseif ($action === 'lunch1_stop' && empty($record['lunch1_start_at'])) {
+            $step_error = 'Start lunch break 1 first';
+        } elseif ($action === 'lunch2_start' && (empty($record['lunch1_start_at']) || empty($record['lunch1_stop_at']))) {
+            $step_error = 'Finish lunch break 1 first';
+        } elseif ($action === 'lunch2_stop' && empty($record['lunch2_start_at'])) {
+            $step_error = 'Start lunch break 2 first';
+        } elseif ($action === 'check_out' && !empty($record['lunch1_start_at']) && empty($record['lunch1_stop_at'])) {
+            $step_error = 'Finish the active lunch break before check out';
+        } elseif ($action === 'check_out' && !empty($record['lunch2_start_at']) && empty($record['lunch2_stop_at'])) {
+            $step_error = 'Finish the active lunch break before check out';
+        }
+
+        if ($step_error != '') {
+            $code     = 409;
+            $response = ['status' => 'error', 'message' => $step_error];
+            break;
+        }
+
+        // Upload image (optional)
+        $image_name = '';
+        if (isset($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $upload = uploadImage($_FILES['image'], 'attendance', 'att' . $target_employee_id, 'image');
+            if (!$upload['ok']) {
+                $code     = 400;
+                $response = ['status' => 'error', 'message' => $upload['error']];
+                break;
+            }
+            $image_name = $upload['name'];
+        }
+
+        $lat_value   = $lat === ''        ? 'NULL' : floatval($lat);
+        $lng_value   = $lng === ''        ? 'NULL' : floatval($lng);
+        $image_value = $image_name === '' ? 'NULL' : "'$image_name'";
+
+        if ($action === 'check_in') {
+            $query = "INSERT INTO tbl_attendance
+                        (company_id, employee_id, work_date, check_in_at, check_in_lat, check_in_lng, check_in_image, created_by)
+                      VALUES
+                        ($company_id, $target_employee_id, '$date', NOW(), $lat_value, $lng_value, $image_value, $employee_id)";
+        } else {
+            // Column names are same as action name: lunch1_start_at, lunch1_start_lat ...
+            $record_id = (int)$record['id'];
+
+            $query = "UPDATE tbl_attendance
+                      SET {$action}_at    = NOW(),
+                          {$action}_lat   = $lat_value,
+                          {$action}_lng   = $lng_value,
+                          {$action}_image = $image_value,
+                          updated_by      = $employee_id
+                      WHERE id = $record_id
+                        AND company_id = $company_id
+                        AND employee_id = $target_employee_id
+                        AND is_deleted IN (0, 1)";
+        }
+
+        if (!dbQ($sql, $query)) {
+            deleteImage('attendance', $image_name);
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to save attendance step'];
+            break;
+        }
+
+        $result = dbQ($sql, "SELECT a.*, e.full_name, e.designation
+                             FROM tbl_attendance a
+                             JOIN tbl_employee e ON e.id = a.employee_id
+                             WHERE a.company_id = $company_id
+                               AND a.employee_id = $target_employee_id
+                               AND a.work_date = '$date'
+                               AND a.is_deleted IN (0, 1)
+                             LIMIT 1");
+
+        logMessage('attendance', "Attendance step '$action' recorded for employee $target_employee_id", 'INFO');
+        $response = [
+            'status'  => 'success',
+            'message' => 'Attendance step recorded',
+            'data'    => mysqli_fetch_assoc($result),
+        ];
+        break;
+
+    // ── SELECT ALL ────────────────────────────────────────────────────────────
+    case 3:
+        if ($start_date === '')         { $code = 400; $response = ['status' => 'error', 'message' => 'Start date is required'];               break; }
+        if ($end_date === '')           { $code = 400; $response = ['status' => 'error', 'message' => 'End date is required'];                 break; }
+        if (!isValidDate($start_date))  { $code = 400; $response = ['status' => 'error', 'message' => 'Start date is not valid'];              break; }
+        if (!isValidDate($end_date))    { $code = 400; $response = ['status' => 'error', 'message' => 'End date is not valid'];                break; }
+        if ($start_date > $end_date)    { $code = 400; $response = ['status' => 'error', 'message' => 'End date must be after start date'];    break; }
+
+        if ($filter_employee_id > 0 && !in_array($filter_employee_id, employeeHierarchyIds($sql, $company_id, $employee_id))) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'Employee is outside your reporting team'];
+            break;
+        }
+
+        $team_where = employeeHierarchySql($sql, $company_id, $employee_id, 'a.employee_id', $filter_employee_id);
+
+        $result = dbQ($sql, "SELECT a.*, e.full_name, e.designation
+                             FROM tbl_attendance a
+                             JOIN tbl_employee e ON e.id = a.employee_id
+                             WHERE a.company_id = $company_id
+                               AND a.work_date BETWEEN '$start_date' AND '$end_date'
+                               AND a.is_deleted IN (0, 1)
+                               AND $team_where
+                             ORDER BY a.work_date DESC, e.full_name");
+
+        if ($result) {
+            $image_fields = ['check_in_image', 'lunch1_start_image', 'lunch1_stop_image', 'lunch2_start_image', 'lunch2_stop_image', 'check_out_image'];
+
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                foreach ($image_fields as $field) {
+                    $row[$field . '_url'] = apiUploadUrl('attendance', $row[$field] ?? '');
+                }
+                $rows[] = $row;
+            }
+
+            logMessage('attendance', 'Fetched ' . count($rows) . ' attendance records', 'INFO');
+            $response = [
+                'status'     => 'success',
+                'data'       => $rows,
+                'total'      => count($rows),
+                'can_manage' => $permission['can_edit'],
+                'employees'  => employeeHierarchyList($sql, $company_id, $employee_id),
+            ];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to fetch attendance'];
+        }
+        break;
+
+    // ── EMPLOYEE LIST ─────────────────────────────────────────────────────────
+    case 5:
+        if (!$permission['can_view']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to view company attendance']; break; }
+
+        $employees = employeeHierarchyList($sql, $company_id, $employee_id);
+        $response  = [
+            'status'     => 'success',
+            'data'       => $employees,
+            'can_manage' => $permission['can_edit'],
+            'employees'  => $employees,
+        ];
+        break;
+
+    default:
+        $code     = 400;
+        $response = ['status' => 'error', 'message' => 'Invalid request type'];
+        logError('attendance', "Invalid request type: $type");
 }
 
-$today = date('Y-m-d');
-$attendanceQuery = mysqli_query($sql, "SELECT * FROM tbl_attendance WHERE company_id=$companyId AND employee_id=$targetId AND work_date='$today' AND is_deleted IN (0,1) LIMIT 1");
-$record = $attendanceQuery ? mysqli_fetch_assoc($attendanceQuery) : null;
-if (!$attendanceQuery) { logError('attendance', mysqli_error($sql)); attendanceRespond(['status' => 'error', 'message' => 'Unable to read current attendance'], 500); }
-$atColumn = $columns['at'];
-$currentAt = $record[$atColumn] ?? null;
-if ($currentAt !== null) attendanceRespond(['status' => 'error', 'message' => 'This attendance step is already recorded'], 409);
-
-$has = static function ($key) use ($record) { return $record && !empty($record[$key]); };
-if ($action !== 'check_in' && !$has('check_in_at')) attendanceRespond(['status' => 'error', 'message' => 'Check in before recording another attendance step'], 409);
-if ($action === 'check_in' && $record) attendanceRespond(['status' => 'error', 'message' => 'Today’s check in is already recorded'], 409);
-if ($record && $has('check_out_at')) attendanceRespond(['status' => 'error', 'message' => 'Attendance is already checked out for today'], 409);
-if ($action === 'lunch1_stop' && !$has('lunch1_start_at')) attendanceRespond(['status' => 'error', 'message' => 'Start lunch break 1 first'], 409);
-if ($action === 'lunch2_start' && (!$has('lunch1_stop_at') || !$has('lunch1_start_at'))) attendanceRespond(['status' => 'error', 'message' => 'Finish lunch break 1 first'], 409);
-if ($action === 'lunch2_stop' && !$has('lunch2_start_at')) attendanceRespond(['status' => 'error', 'message' => 'Start lunch break 2 first'], 409);
-if ($action === 'check_out' && (($has('lunch1_start_at') && !$has('lunch1_stop_at')) || ($has('lunch2_start_at') && !$has('lunch2_stop_at')))) attendanceRespond(['status' => 'error', 'message' => 'Finish the active lunch break before check out'], 409);
-
-$uploadDirectory = apiUploadDirectory('attendance');
-if ($imageFile && $imageFile['error'] !== UPLOAD_ERR_NO_FILE) {
-    if (!is_dir($uploadDirectory) && !mkdir($uploadDirectory, 0755, true) && !is_dir($uploadDirectory)) attendanceRespond(['status' => 'error', 'message' => 'Unable to prepare attendance image storage'], 500);
-    $imageName = 'att' . $targetId . '_' . date('ymdHis') . '_' . bin2hex(random_bytes(3)) . '.' . $extensions[$mime];
-}
-
-mysqli_begin_transaction($sql);
-if (!$record) {
-    $stmt = mysqli_prepare($sql, 'INSERT INTO tbl_attendance (company_id,employee_id,work_date,check_in_at,check_in_lat,check_in_lng,check_in_image,created_by) VALUES (?,?,?,NOW(),?,?,?,?)');
-    $latValue = $lat === '' ? null : (float)$lat;
-    $lngValue = $lng === '' ? null : (float)$lng;
-    $imageValue = $imageName;
-    if (!$stmt) { mysqli_rollback($sql); logError('attendance', mysqli_error($sql)); attendanceRespond(['status' => 'error', 'message' => 'Unable to prepare attendance record'], 500); }
-    mysqli_stmt_bind_param($stmt, 'issddsi', $companyId, $targetId, $today, $latValue, $lngValue, $imageValue, $actorId);
-} else {
-    $latColumn = $columns['lat']; $lngColumn = $columns['lng']; $imageColumn = $columns['image'];
-    $sqlUpdate = "UPDATE tbl_attendance SET `$atColumn`=NOW(),`$latColumn`=?,`$lngColumn`=?,`$imageColumn`=?,updated_by=? WHERE id=".(int)$record['id']." AND company_id=$companyId AND employee_id=$targetId AND is_deleted IN (0,1)";
-    $stmt = mysqli_prepare($sql, $sqlUpdate);
-    $latValue = $lat === '' ? null : (float)$lat;
-    $lngValue = $lng === '' ? null : (float)$lng;
-    $imageValue = $imageName;
-    if (!$stmt) { mysqli_rollback($sql); logError('attendance', mysqli_error($sql)); attendanceRespond(['status' => 'error', 'message' => 'Unable to prepare attendance step'], 500); }
-    mysqli_stmt_bind_param($stmt, 'ddsi', $latValue, $lngValue, $imageValue, $actorId);
-}
-if (!$stmt || !mysqli_stmt_execute($stmt)) {
-    mysqli_rollback($sql);
-    if ($imageName) @unlink($uploadDirectory . '/' . $imageName);
-    $message = $stmt ? mysqli_stmt_error($stmt) : mysqli_error($sql);
-    logError('attendance', $message);
-    attendanceRespond(['status' => 'error', 'message' => 'Unable to save attendance step'], 500);
-}
-if ($imageName && !move_uploaded_file($imageFile['tmp_name'], $uploadDirectory . '/' . $imageName)) {
-    mysqli_rollback($sql);
-    logError('attendance', 'Unable to move uploaded attendance image');
-    attendanceRespond(['status' => 'error', 'message' => 'Unable to save attendance image'], 500);
-}
-mysqli_commit($sql);
-$result = mysqli_query($sql, "SELECT a.*,e.full_name,e.designation FROM tbl_attendance a JOIN tbl_employee e ON e.id=a.employee_id WHERE a.company_id=$companyId AND a.employee_id=$targetId AND a.work_date='$today' AND a.is_deleted IN (0,1) LIMIT 1");
-attendanceRespond(['status' => 'success', 'message' => 'Attendance step recorded', 'data' => mysqli_fetch_assoc($result)]);
+sendResponse('attendance', $response, $code);
 ?>

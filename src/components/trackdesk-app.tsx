@@ -173,6 +173,7 @@ type RoutePath =
   | "/my-leads"
   | "/lead-sources"
   | "/properties"
+  | "/company-properties"
   | "/all-properties"
   | "/follow-ups"
   | "/my-follow-ups"
@@ -375,11 +376,16 @@ const navTree: NavEntry[] = [
     ]
   },
   {
+    label: "Masters", icon: Settings2, children: [
+      { label: "Amenities", to: "/amenities", page: "amenities", icon: Sparkles },
+      { label: "Lead Sources", to: "/lead-sources", page: "lead-sources", icon: ListFilter },
+    ]
+  },
+  {
     label: "Sites", icon: Landmark, children: [
       { label: "Sites", to: "/projects", page: "projects", icon: Landmark },
       { label: "Wings", to: "/wings", page: "units", icon: Building2 },
       { label: "House Details", to: "/units", page: "units", icon: Home },
-      { label: "Walking Customer List", to: "/walk-ins", page: "walk-ins", icon: Activity },
       { label: "Reception", to: "/reception", page: "reception", icon: Users },
     ]
   },
@@ -389,12 +395,7 @@ const navTree: NavEntry[] = [
       { label: "All Leads", to: "/leads", page: "leads", icon: Users },
     ]
   },
-  {
-    label: "Masters", icon: Settings2, children: [
-      { label: "Amenities", to: "/amenities", page: "amenities", icon: Sparkles },
-      { label: "Lead Sources", to: "/lead-sources", page: "lead-sources", icon: ListFilter },
-    ]
-  },
+
   {
     label: "Follow-up", icon: CalendarDays, children: [
       { label: "My Follow-up", to: "/my-follow-ups", page: "my-follow-ups", icon: CalendarDays },
@@ -402,8 +403,13 @@ const navTree: NavEntry[] = [
       { label: "Today's Follow-up", to: "/todays-follow-ups", page: "todays-follow-ups", icon: Clock3 },
     ]
   },
-  { label: "Properties", to: "/properties", page: "properties", icon: Home },
-  { label: "All Properties", to: "/all-properties", page: "properties", icon: Search },
+  {
+    label: "Properties", icon: Home, children: [
+      { label: "My Properties", to: "/properties", page: "properties", icon: Home },
+      { label: "Company Properties", to: "/company-properties", page: "properties", icon: Building2 },
+      { label: "All Properties", to: "/all-properties", page: "properties", icon: Search },
+    ]
+  },
   { label: "Lands", to: "/lands", page: "lands", icon: MapPin },
   {
     label: "Finance", icon: Wallet, children: [
@@ -464,11 +470,11 @@ function pagePermissionForPath(path: string) { if (path === "/more" || path === 
 const moreSections: { title: string; items: { label: string; to: RoutePath; icon: LucideIcon; count?: string }[] }[] = [
   { title: "Workspace", items: [{ label: "Dashboard", to: "/", icon: LayoutDashboard }, { label: "Map", to: "/map", icon: MapPin }] },
   { title: "Users", items: [{ label: "Companies", to: "/companies", icon: Building2 }, { label: "Brokers & builders", to: "/builders", icon: Landmark }, { label: "Employee", to: "/employees", icon: BriefcaseBusiness }, { label: "Organization Tree", to: "/organization-tree", icon: Users }, { label: "Customers", to: "/customers", icon: Users }] },
-  { title: "Sites", items: [{ label: "Sites", to: "/projects", icon: Landmark }, { label: "Wings", to: "/wings", icon: Building2 }, { label: "House Details", to: "/units", icon: Home }, { label: "Walking Customer List", to: "/walk-ins", icon: Activity }, { label: "Reception", to: "/reception", icon: Users }] },
-  { title: "Leads", items: [{ label: "My Leads", to: "/my-leads", icon: Users }, { label: "All Leads", to: "/leads", icon: Users }] },
   { title: "Masters", items: [{ label: "Amenities", to: "/amenities", icon: Sparkles }, { label: "Lead Sources", to: "/lead-sources", icon: ListFilter }] },
+  { title: "Sites", items: [{ label: "Sites", to: "/projects", icon: Landmark }, { label: "Wings", to: "/wings", icon: Building2 }, { label: "House Details", to: "/units", icon: Home }, { label: "Reception", to: "/reception", icon: Users }] },
+  { title: "Leads", items: [{ label: "My Leads", to: "/my-leads", icon: Users }, { label: "All Leads", to: "/leads", icon: Users }] },
   { title: "Follow-up", items: [{ label: "My Follow-up", to: "/my-follow-ups", icon: CalendarDays }, { label: "All Follow-up", to: "/follow-ups", icon: CalendarDays }, { label: "Today's Follow-up", to: "/todays-follow-ups", icon: Clock3 }] },
-  { title: "Properties", items: [{ label: "Properties", to: "/properties", icon: Home }, { label: "All Properties", to: "/all-properties", icon: Search }] },
+  { title: "Properties", items: [{ label: "My Properties", to: "/properties", icon: Home }, { label: "Company Properties", to: "/company-properties", icon: Building2 }, { label: "All Properties", to: "/all-properties", icon: Search }] },
   { title: "Lands", items: [{ label: "Lands", to: "/lands", icon: MapPin }] },
   { title: "Finance", items: [{ label: "Overview", to: "/finance-dashboard", icon: BarChart3 }, { label: "Accounts", to: "/finance-accounts", icon: Wallet }, { label: "Expense Category", to: "/expense-categories", icon: CircleDollarSign }, { label: "Income", to: "/finance", icon: ArrowUpRight }, { label: "Expense", to: "/expenses", icon: ArrowDownRight }] },
   { title: "Attendance", items: [{ label: "My Attendance", to: "/my-attendance", icon: ClipboardCheck }, { label: "All Attendance", to: "/attendance", icon: ClipboardCheck }, { label: "Today's Attendance", to: "/todays-attendance", icon: Clock3 }] },
@@ -673,7 +679,21 @@ function WorkspaceProvider({ children }: { children: ReactNode }) {
     leads, properties, followups, extras, activities, createKind, setCreateKind, employee, setEmployee,
     isAuthenticated, authReady, setIsAuthenticated, employee, setEmployee, addLead, addProperty, addFollowup, addGeneric,
     transferLeads, markFollowupDone, addShortlist, shortlisted,
-    openCreate: (kind) => setCreateKind(kind),
+    openCreate: (kind) => {
+      if (kind === "lead") {
+        const permissions = Array.isArray(employee?.["page_permissions"]) ? employee["page_permissions"] : [];
+        const path = permissions.includes("/my-leads") ? "/my-leads" : "/leads";
+        window.location.assign(appPath(path) + "?view=add");
+        return;
+      }
+      if (kind === "follow-up") {
+        const permissions = Array.isArray(employee?.["page_permissions"]) ? employee["page_permissions"] : [];
+        const path = permissions.includes("/my-follow-ups") ? "/my-follow-ups" : permissions.includes("/follow-ups") ? "/follow-ups" : "/todays-follow-ups";
+        window.location.assign(appPath(path) + "?view=add");
+        return;
+      }
+      setCreateKind(kind);
+    },
   }), [leads, properties, followups, extras, activities, createKind, isAuthenticated, authReady, employee, addLead, addProperty, addFollowup, addGeneric, transferLeads, markFollowupDone, addShortlist, shortlisted]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
@@ -870,7 +890,7 @@ function WorkspaceChrome({ children }: { children: ReactNode }) {
 
       <div className="fixed inset-x-0 bottom-0 z-30 grid h-[68px] grid-cols-5 border-t border-border bg-card px-2 lg:hidden">
         {allowedPaths.has("/") && <MobileNav to="/" label="Home" icon={Home} active={currentPath === "/"} />}
-        {allowedPaths.has("/properties") && <MobileNav to="/properties" label="Properties" icon={Building2} active={currentPath === "/properties"} />}
+        {allowedPaths.has("/properties") && <MobileNav to="/properties" label="My Properties" icon={Building2} active={currentPath === "/properties"} />}
         <div className="flex items-center justify-center">{(canOpenLeadCreator || canOpenPropertyCreator) && <Button size="icon" className="-mt-5 h-14 w-14 rounded-full border-4 border-card bg-primary text-primary-foreground shadow-lg ring-2 ring-brand-amber hover:bg-primary-hover" onClick={() => setAddOpen(true)} aria-label="Add a record"><Plus className="h-6 w-6" /></Button>}</div>
         {(allowedPaths.has("/leads") || allowedPaths.has("/my-leads")) && <MobileNav to={allowedPaths.has("/leads") ? "/leads" : "/my-leads"} label="Leads" icon={Users} active={currentPath === "/leads" || currentPath === "/my-leads"} />}
         <MobileNav to="/more" label="More" icon={MoreHorizontal} active={!isMainTab || currentPath === "/more"} />
@@ -1325,7 +1345,7 @@ function GenericDataListPage({ page }: { page: Exclude<PageKey, "dashboard" | "l
     <PageHeader title={info.title} description={info.description} action={<Button onClick={() => workspace.openCreate(addKind)}><Plus className="h-4 w-4" />{info.addLabel}</Button>} />
     <section className="rounded-xl border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center lg:justify-between"><div><p className="text-sm font-semibold">{info.title} <span className="ml-1 font-normal text-muted-foreground">{records.length} records</span></p><p className="mt-1 text-xs text-muted-foreground">Search and export across the complete mock list.</p></div><div className="flex flex-wrap gap-2"><div className="relative min-w-[210px] flex-1 lg:w-64 lg:flex-none"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder={`Search ${info.title.toLowerCase()}…`} value={query} onChange={(event) => setQuery(event.target.value)} aria-label={`Search ${info.title}`} /></div><Button variant="outline" className="md:hidden" onClick={() => setFilterOpen(true)}><Filter className="h-4 w-4" />Filter</Button><div className="hidden md:block"><Select value={status} onValueChange={setStatus}><SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger><SelectContent>{["All statuses", ...statusChoices, "Read", "Unread", "Important", "Normal"].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></div><ExportButton records={records.map((row) => ({ ...row }))} filename={`trackdesk-${page}`} /></div></div>
-      <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-muted/90 text-[11px] uppercase tracking-wide text-muted-foreground"><tr>{info.columns.map((column) => <th key={column.key} className="px-4 py-3">{column.label}</th>)}<th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-border">{visible.map((row) => <tr key={row.id} className="hover:bg-muted/30">{info.columns.map((column) => <td key={column.key} className="px-4 py-3">{column.key === "status" ? <StatusPill>{row[column.key]}</StatusPill> : column.key === "title" ? <div className="font-semibold">{row[column.key]}<span className="mt-0.5 block text-xs font-normal text-muted-foreground">{row.id}</span></div> : <span className="text-muted-foreground">{row[column.key]}</span>}</td>)}<td className="px-4 py-3"><div className="flex items-center justify-end gap-1"><Button type="button" variant="ghost" size="icon" aria-label={`View ${row.title}`} title="View details" onClick={() => toast.info(`${row.title} details opened`)}><Eye className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Edit ${row.title}`} title="Edit" onClick={() => toast.info(`${row.title} is ready to edit`)}><Pencil className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Mark ${row.title} done`} title="Mark done" onClick={() => toast.success(`${row.title} marked done`)}><CheckCircle2 className="h-4 w-4" /></Button></div></td></tr>)}</tbody></table></div>
+      <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-muted/90 text-[11px] uppercase tracking-wide text-muted-foreground"><tr>{info.columns.map((column) => <th key={column.key} className="px-4 py-3">{column.label}</th>)}<th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-border">{visible.map((row) => <tr key={row.id} className="hover:bg-muted/30">{info.columns.map((column) => <td key={column.key} className="px-4 py-3">{column.key === "status" ? <StatusPill>{row[column.key]}</StatusPill> : column.key === "title" ? <div className="font-semibold">{row[column.key]}<span className="mt-0.5 block text-xs font-normal text-muted-foreground">Sr. No. {visible.indexOf(row)+1}</span></div> : <span className="text-muted-foreground">{row[column.key]}</span>}</td>)}<td className="px-4 py-3"><div className="flex items-center justify-end gap-1"><Button type="button" variant="ghost" size="icon" aria-label={`View ${row.title}`} title="View details" onClick={() => toast.info(`${row.title} details opened`)}><Eye className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Edit ${row.title}`} title="Edit" onClick={() => toast.info(`${row.title} is ready to edit`)}><Pencil className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Mark ${row.title} done`} title="Mark done" onClick={() => toast.success(`${row.title} marked done`)}><CheckCircle2 className="h-4 w-4" /></Button></div></td></tr>)}</tbody></table></div>
       <div className="space-y-3 p-3 md:hidden">{visible.map((row) => <article key={row.id} className="rounded-md border border-border p-3.5"><div className="flex items-start gap-3"><Avatar name={row.title} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{row.title}</p><p className="mt-1 truncate text-xs text-muted-foreground">{row.subtitle} · {row.city}</p></div><StatusPill>{row.status}</StatusPill></div><div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs"><span className="text-muted-foreground">{row.detail}</span><span className="text-right font-medium">{row.value}</span></div><div className="mt-3 flex items-center justify-between"><span className="text-xs text-muted-foreground">{row.assigned}</span>{row.phone !== "—" && <QuickContact phone={row.phone} name={row.title} compact />}</div></article>)}</div>
       {visible.length === 0 && <EmptyState title="Nothing matches your search" description="Try another term or clear the current filter." action={<Button variant="outline" onClick={() => { setQuery(""); setStatus("All statuses"); }}>Reset</Button>} />}
       <div className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Showing {visible.length} of {records.length} records</div>
@@ -1340,9 +1360,9 @@ const emptyLocationForm: LocationForm = { name: "", code: "", state_id: "", city
 function LocationAdminPage({ title, description }: { title: string; description?: string }) {
   const kind: LocationKind = title.toLowerCase() === "city" ? "city" : title.toLowerCase() === "area" ? "area" : "state";
   const config = {
-    state: { singular: "State", plural: "States", columns: ["ID", "State", "Code", "Status"] },
-    city: { singular: "City", plural: "Cities", columns: ["ID", "City", "State", "Status"] },
-    area: { singular: "Area", plural: "Areas", columns: ["ID", "Area", "City", "State", "Pincode", "Status"] },
+    state: { singular: "State", plural: "States", columns: ["Sr. No.", "State", "Code", "Status"] },
+    city: { singular: "City", plural: "Cities", columns: ["Sr. No.", "City", "State", "Status"] },
+    area: { singular: "Area", plural: "Areas", columns: ["Sr. No.", "Area", "City", "State", "Pincode", "Status"] },
   }[kind];
   const [states, setStates] = useState<StateRecord[]>([]);
   const [citiesList, setCitiesList] = useState<CityRecord[]>([]);
@@ -1383,7 +1403,7 @@ function LocationAdminPage({ title, description }: { title: string; description?
   const stateById = useMemo(() => new Map(states.map((row) => [row.id, row.name])), [states]);
   const cityById = useMemo(() => new Map(citiesList.map((row) => [row.id, row.name])), [citiesList]);
   const getValue = (row: LocationRecord, column: string) => {
-    if (column === "ID") return row.id;
+    
     if (column === "State") return stateById.get("state_id" in row ? row.state_id : 0) ?? "—";
     if (column === "City") return "city_id" in row ? cityById.get(row.city_id) ?? "—" : row.name;
     if (column === "Code") return "code" in row ? row.code : "—";
@@ -1457,8 +1477,8 @@ function LocationAdminPage({ title, description }: { title: string; description?
     <section className="rounded-xl border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold">{config.plural} <span className="ml-1 font-normal text-muted-foreground">{rows.length} records</span></p><p className="mt-1 text-xs text-muted-foreground">Connected to the Broker Hub location API.</p></div><div className="flex w-full flex-wrap gap-2 sm:w-auto"><div className="relative min-w-0 flex-1 sm:w-72"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder={`Search ${config.plural.toLowerCase()}…`} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void search(); }} aria-label={`Search ${config.plural}`} /></div><Button onClick={() => void search()} disabled={loading}><Search className="h-4 w-4" />Search</Button><ExportButton records={visibleRows.map((row) => Object.fromEntries(config.columns.map((column) => [column, getValue(row, column)])))} filename={`broker-hub-${kind}`} /></div></div>
       {error && <div className="m-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><p>{error}</p><Button variant="outline" size="sm" className="mt-2" onClick={() => void refresh()}>Retry</Button></div>}
-      <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-muted/90 text-[11px] uppercase tracking-wide text-muted-foreground"><tr>{config.columns.map((column) => <th key={column} className="px-4 py-3"><button type="button" className="inline-flex items-center gap-1.5 hover:text-foreground" onClick={() => setSort((current) => ({ key: column, direction: current?.key === column && current.direction === "asc" ? "desc" : "asc" }))}>{column}{sort?.key === column ? sort.direction === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" /> : <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />}</button></th>)}<th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-border">{visibleRows.map((row) => <tr key={row.id} className="hover:bg-muted/30">{config.columns.map((column) => <td key={column} className="px-4 py-3">{column === "Status" ? <StatusPill>{String(getValue(row, column))}</StatusPill> : column === config.singular ? <span className="font-semibold">{row.name}</span> : <span className="text-muted-foreground">{getValue(row, column)}</span>}</td>)}<td className="px-4 py-3"><div className="flex items-center justify-end gap-1"><Button type="button" variant="ghost" size="icon" aria-label={`Edit ${row.name}`} title="Edit" onClick={() => openEdit(row)}><Pencil className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Delete ${row.name}`} title="Delete" onClick={() => void remove(row)}><X className="h-4 w-4" /></Button></div></td></tr>)}{!loading && visibleRows.length === 0 && <tr><td colSpan={config.columns.length + 1} className="px-4 py-10 text-center text-sm text-muted-foreground">{error ? "Unable to load data." : query ? "No matching records." : `No ${config.plural.toLowerCase()} yet.`}</td></tr>}{loading && <tr><td colSpan={config.columns.length + 1} className="px-4 py-10 text-center text-sm text-muted-foreground">Loading {config.plural.toLowerCase()}…</td></tr>}</tbody></table></div>
-      <div className="space-y-3 p-3 md:hidden">{visibleRows.map((row) => <article key={row.id} className="rounded-lg border border-border bg-background p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{row.name}</h3><p className="text-xs text-muted-foreground">#{row.id}</p></div><StatusPill>{String(getValue(row, "Status"))}</StatusPill></div><dl className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">{config.columns.filter((column) => column !== "ID" && column !== config.singular && column !== "Status").map((column) => <div key={column}><dt className="text-xs text-muted-foreground">{column}</dt><dd>{getValue(row, column)}</dd></div>)}</dl><div className="mt-3 flex justify-end gap-1 border-t border-border pt-2"><Button type="button" variant="ghost" size="icon" aria-label={`Edit ${row.name}`} onClick={() => openEdit(row)}><Pencil className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Delete ${row.name}`} onClick={() => void remove(row)}><X className="h-4 w-4" /></Button></div></article>)}{!loading && visibleRows.length === 0 && <p className="rounded-lg border p-8 text-center text-sm text-muted-foreground">{error ? "Unable to load data." : query ? "No matching records." : `No ${config.plural.toLowerCase()} yet.`}</p>}</div>
+      <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-muted/90 text-[11px] uppercase tracking-wide text-muted-foreground"><tr>{config.columns.map((column) => <th key={column} className="px-4 py-3"><button type="button" className="inline-flex items-center gap-1.5 hover:text-foreground" disabled={column === "Sr. No."} onClick={() => setSort((current) => ({ key: column, direction: current?.key === column && current.direction === "asc" ? "desc" : "asc" }))}>{column}{sort?.key === column ? sort.direction === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" /> : <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />}</button></th>)}<th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-border">{visibleRows.map((row, index) => <tr key={row.id} className="hover:bg-muted/30">{config.columns.map((column) => <td key={column} className="px-4 py-3">{column === "Sr. No." ? index+1 : column === "Status" ? <StatusPill>{String(getValue(row, column))}</StatusPill> : column === config.singular ? <span className="font-semibold">{row.name}</span> : <span className="text-muted-foreground">{getValue(row, column)}</span>}</td>)}<td className="px-4 py-3"><div className="flex items-center justify-end gap-1"><Button type="button" variant="ghost" size="icon" aria-label={`Edit ${row.name}`} title="Edit" onClick={() => openEdit(row)}><Pencil className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Delete ${row.name}`} title="Delete" onClick={() => void remove(row)}><X className="h-4 w-4" /></Button></div></td></tr>)}{!loading && visibleRows.length === 0 && <tr><td colSpan={config.columns.length + 1} className="px-4 py-10 text-center text-sm text-muted-foreground">{error ? "Unable to load data." : query ? "No matching records." : `No ${config.plural.toLowerCase()} yet.`}</td></tr>}{loading && <tr><td colSpan={config.columns.length + 1} className="px-4 py-10 text-center text-sm text-muted-foreground">Loading {config.plural.toLowerCase()}…</td></tr>}</tbody></table></div>
+      <div className="space-y-3 p-3 md:hidden">{visibleRows.map((row, index) => <article key={row.id} className="rounded-lg border border-border bg-background p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{row.name}</h3><p className="text-xs text-muted-foreground">Sr. No. {index+1}</p></div><StatusPill>{String(getValue(row, "Status"))}</StatusPill></div><dl className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">{config.columns.filter((column) => column !== "Sr. No." && column !== config.singular && column !== "Status").map((column) => <div key={column}><dt className="text-xs text-muted-foreground">{column}</dt><dd>{getValue(row, column)}</dd></div>)}</dl><div className="mt-3 flex justify-end gap-1 border-t border-border pt-2"><Button type="button" variant="ghost" size="icon" aria-label={`Edit ${row.name}`} onClick={() => openEdit(row)}><Pencil className="h-4 w-4" /></Button><Button type="button" variant="ghost" size="icon" aria-label={`Delete ${row.name}`} onClick={() => void remove(row)}><X className="h-4 w-4" /></Button></div></article>)}{!loading && visibleRows.length === 0 && <p className="rounded-lg border p-8 text-center text-sm text-muted-foreground">{error ? "Unable to load data." : query ? "No matching records." : `No ${config.plural.toLowerCase()} yet.`}</p>}</div>
       <div className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Showing {visibleRows.length} of {rows.length} records</div>
     </section>
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"><DialogHeader><DialogTitle>{editing ? "Edit" : "Add"} {config.singular.toLowerCase()}</DialogTitle><DialogDescription>Changes are saved to the Broker Hub database.</DialogDescription></DialogHeader><form onSubmit={(event) => void submit(event)} className="space-y-4">

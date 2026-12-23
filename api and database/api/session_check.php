@@ -1,5 +1,50 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
-function sessionRespond($d,$c=200){http_response_code($c);logResponse('session_check',$d);echo json_encode($d,JSON_UNESCAPED_UNICODE);mysqli_close($GLOBALS['sql']);exit;}
-$p=json_decode(file_get_contents('php://input'),true);logRequest('session_check',is_array($p)?$p:[]);if(!is_array($p))sessionRespond(['status'=>'error','message'=>'JSON object required'],400);$eid=filter_var($p['employee_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);$cid=filter_var($p['company_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$eid||!$cid)sessionRespond(['status'=>'error','message'=>'Valid employee and company session required'],401);$q=mysqli_query($sql,"SELECT e.id,e.company_id,e.full_name,e.mobile,e.email,e.designation,e.photo,e.status AS employee_status,e.is_deleted AS employee_is_deleted,c.id AS active_company_id,c.status AS company_status,c.is_deleted AS company_is_deleted FROM tbl_employee e JOIN tbl_company c ON c.id=e.company_id WHERE e.id=$eid AND e.company_id=$cid LIMIT 1");$r=$q?mysqli_fetch_assoc($q):null;if(!$r||(int)$r['employee_status']!==1||(int)$r['employee_is_deleted']!==1||(int)$r['company_status']!==1||(int)$r['company_is_deleted']!==1)sessionRespond(['status'=>'error','message'=>'Employee or company is inactive. Sign in again.'],401);unset($r['active_company_id']);$r['page_permissions']=[];$grants=mysqli_query($sql,"SELECT ep.module FROM tbl_employee_permission ep JOIN tbl_company_page_permission cp ON cp.company_id=$cid AND cp.page_key=ep.module AND cp.is_deleted=1 WHERE ep.employee_id=$eid AND ep.can_view=1 ORDER BY ep.module");if($grants)while($permission=mysqli_fetch_assoc($grants))$r['page_permissions'][]=$permission['module'];sessionRespond(['status'=>'success','data'=>$r]);
+// v1_api/session_check.php
+require_once 'dbconnection.php';
+
+$postData = json_decode(file_get_contents('php://input'), true);
+logRequest('session_check', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('session_check', ['status' => 'error', 'message' => 'No data received'], 400);
+}
+
+$company_id  = isset($postData['company_id'])  ? intval($postData['company_id'])  : 0;
+$employee_id = isset($postData['employee_id']) ? intval($postData['employee_id']) : 0;
+
+if ($company_id <= 0)  { sendResponse('session_check', ['status' => 'error', 'message' => 'Company ID is required'], 401); }
+if ($employee_id <= 0) { sendResponse('session_check', ['status' => 'error', 'message' => 'Employee ID is required'], 401); }
+
+$result = dbQ($sql, "SELECT e.id, e.company_id, e.full_name, e.mobile, e.email, e.designation, e.photo,
+                            e.status AS employee_status, e.is_deleted AS employee_is_deleted,
+                            c.status AS company_status, c.is_deleted AS company_is_deleted
+                     FROM tbl_employee e
+                     JOIN tbl_company c ON c.id = e.company_id
+                     WHERE e.id = $employee_id
+                       AND e.company_id = $company_id
+                       AND e.status = 1
+                       AND e.is_deleted = 1
+                       AND c.status = 1
+                       AND c.is_deleted = 1
+                     LIMIT 1");
+$row = $result ? mysqli_fetch_assoc($result) : null;
+
+if (!$row) {
+    sendResponse('session_check', ['status' => 'error', 'message' => 'Employee or company is inactive. Sign in again.'], 401);
+}
+
+// Pages which are allowed for employee and company both
+$row['page_permissions'] = [];
+$result = dbQ($sql, "SELECT ep.module
+                     FROM tbl_employee_permission ep
+                     JOIN tbl_company_page_permission cp ON cp.company_id = $company_id AND cp.page_key = ep.module AND cp.is_deleted = 1
+                     WHERE ep.employee_id = $employee_id AND ep.can_view = 1
+                     ORDER BY ep.module");
+if ($result) {
+    while ($page = mysqli_fetch_assoc($result)) {
+        $row['page_permissions'][] = $page['module'];
+    }
+}
+
+sendResponse('session_check', ['status' => 'success', 'data' => $row]);
 ?>

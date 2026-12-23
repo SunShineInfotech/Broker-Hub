@@ -1,27 +1,815 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
-function financeRespond($data,$code=200){http_response_code($code);logResponse('finance',$data);echo json_encode($data,JSON_UNESCAPED_UNICODE);mysqli_close($GLOBALS['sql']);exit;}
-function financeInt($v){return filter_var($v,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;}
-function financeMoney($v){return is_numeric($v)&&is_finite((float)$v)?round((float)$v,2):0.0;}
-function financeDate($v){$d=DateTime::createFromFormat('!Y-m-d',(string)$v);return $d&&$d->format('Y-m-d')===(string)$v;}
-function financeEsc($v){return mysqli_real_escape_string($GLOBALS['sql'],trim((string)$v));}
-$p=json_decode(file_get_contents('php://input'),true);logRequest('finance',is_array($p)?$p:[]);if(!is_array($p))financeRespond(['status'=>'error','message'=>'JSON object required'],400);
-$type=(int)($p['type']??0);$company=financeInt($p['company_id']??null);$actorId=financeInt($p['employee_id']??null);$id=financeInt($p['id']??$p['transaction_id']??$p['account_id']??null);if(!$company||!$actorId)financeRespond(['status'=>'error','message'=>'Valid employee and company session required'],401);
-$aq=mysqli_query($sql,"SELECT e.id,e.role_id,e.is_owner FROM tbl_employee e JOIN tbl_company c ON c.id=e.company_id WHERE e.id=$actorId AND e.company_id=$company AND e.status=1 AND e.is_deleted=1 AND c.status=1 AND c.is_deleted=1 LIMIT 1");$actor=$aq?mysqli_fetch_assoc($aq):null;if(!$actor)financeRespond(['status'=>'error','message'=>'Employee or company is inactive. Sign in again.'],401);$role=(int)$actor['role_id'];$owner=(int)$actor['is_owner']===1;$pq=mysqli_query($sql,"SELECT can_view,can_add,can_edit,can_delete FROM tbl_role_permission WHERE role_id=$role AND module='finance' LIMIT 1");$perm=$pq?mysqli_fetch_assoc($pq):null;$canView=$owner||(int)($perm['can_view']??0)===1;$canAdd=$owner||(int)($perm['can_add']??0)===1;$canEdit=$owner||(int)($perm['can_edit']??0)===1;$canDelete=$owner||(int)($perm['can_delete']??0)===1;
-if(!$canView)financeRespond(['status'=>'error','message'=>'You do not have permission to view finance records'],403);
-if($type===1){$kind=(int)($p['category_type']??0);if(!in_array($kind,[1,2],true))financeRespond(['status'=>'error','message'=>'Category type must be 1 income or 2 expense'],400);$q=mysqli_query($sql,"SELECT id,company_id,txn_type,name,nature,description,status,is_deleted,created_at,updated_at FROM tbl_transaction_category WHERE company_id=$company AND txn_type=$kind AND status=1 AND is_deleted IN (0,1) ORDER BY name");if(!$q){logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to load finance categories'],500);} $rows=[];while($r=mysqli_fetch_assoc($q))$rows[]=$r;financeRespond(['status'=>'success','data'=>$rows,'total'=>count($rows),'can_add'=>$canAdd,'can_edit'=>$canEdit,'can_delete'=>$canDelete]);}
-if($type===2){$cid=financeInt($p['category_id']??0);if(($cid&&!$canEdit)||(!$cid&&!$canAdd))financeRespond(['status'=>'error','message'=>'You do not have permission to save this category'],403);$kind=(int)($p['category_type']??0);$name=trim((string)($p['name']??''));$nature=(int)($p['nature']??0);$description=financeEsc($p['description']??'');if(!in_array($kind,[1,2],true)||$name===''||mb_strlen($name)>100)financeRespond(['status'=>'error','message'=>'A valid category type and name (up to 100 characters) are required'],400);$safe=financeEsc($name);$dupe=mysqli_query($sql,"SELECT id FROM tbl_transaction_category WHERE company_id=$company AND txn_type=$kind AND LOWER(name)=LOWER('$safe') AND is_deleted IN (0,1) AND id<>$cid LIMIT 1");if($dupe&&mysqli_num_rows($dupe))financeRespond(['status'=>'error','message'=>'This category already exists'],409);if($cid){$ok=mysqli_query($sql,"UPDATE tbl_transaction_category SET name='$safe',nature=".($nature?:'NULL').",description='$description',updated_by=$actorId WHERE id=$cid AND company_id=$company AND txn_type=$kind AND is_deleted IN (0,1)");}else{$ok=mysqli_query($sql,"INSERT INTO tbl_transaction_category(company_id,txn_type,name,nature,description,status,created_by,is_deleted) VALUES($company,$kind,'$safe',".($nature?:'NULL').",'$description',1,$actorId,1)");$cid=mysqli_insert_id($sql);}if(!$ok){logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to save category'],500);}financeRespond(['status'=>'success','message'=>'Category saved','data'=>['id'=>$cid]]);}
-if($type===3){$cid=financeInt($p['category_id']??0);if(!$cid)financeRespond(['status'=>'error','message'=>'Category ID is required'],400);if(!$canDelete)financeRespond(['status'=>'error','message'=>'You do not have permission to archive categories'],403);$used=mysqli_query($sql,"SELECT COUNT(*) n FROM tbl_transaction WHERE company_id=$company AND category_id=$cid AND is_deleted IN (0,1)");if($used&&(int)mysqli_fetch_assoc($used)['n']>0)financeRespond(['status'=>'error','message'=>'This category is already used by transactions and cannot be archived'],409);$ok=mysqli_query($sql,"UPDATE tbl_transaction_category SET is_deleted=2,updated_by=$actorId WHERE id=$cid AND company_id=$company AND is_deleted IN (0,1)");if(!$ok||!mysqli_affected_rows($sql))financeRespond(['status'=>'error','message'=>'Category not found or could not be archived'],404);financeRespond(['status'=>'success','message'=>'Category archived']);}
-if($type===4){$q=mysqli_query($sql,"SELECT id,account_name,account_type,account_number,ifsc,branch_name,holder_name,upi_id,opening_balance,current_balance,status,created_at FROM tbl_finance_account WHERE company_id=$company AND is_deleted IN (0,1) ORDER BY account_name");if(!$q){logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to load accounts. Run finance_migration.sql first.'],500);} $rows=[];while($r=mysqli_fetch_assoc($q))$rows[]=$r;financeRespond(['status'=>'success','data'=>$rows,'total'=>count($rows),'can_add'=>$canAdd,'can_edit'=>$canEdit,'can_delete'=>$canDelete]);}
-if($type===5){$aid=financeInt($p['account_id']??0);$name=trim((string)($p['account_name']??''));$accountType=(int)($p['account_type']??1);$number=financeEsc($p['account_number']??'');$ifsc=financeEsc($p['ifsc']??'');$branch=financeEsc($p['branch_name']??'');$holder=financeEsc($p['holder_name']??'');$upi=financeEsc($p['upi_id']??'');$balance=financeMoney($p['opening_balance']??0);if($name===''||mb_strlen($name)>120||!in_array($accountType,[1,2,3,4],true)||$balance<0)financeRespond(['status'=>'error','message'=>'Valid account name, type and non-negative opening balance are required'],400);if($aid&&!$canEdit)financeRespond(['status'=>'error','message'=>'You do not have permission to edit accounts'],403);if(!$aid&&!$canAdd)financeRespond(['status'=>'error','message'=>'You do not have permission to add accounts'],403);$safe=financeEsc($name);$dupe=mysqli_query($sql,"SELECT id FROM tbl_finance_account WHERE company_id=$company AND LOWER(account_name)=LOWER('$safe') AND is_deleted IN (0,1) AND id<>$aid LIMIT 1");if($dupe&&mysqli_num_rows($dupe))financeRespond(['status'=>'error','message'=>'An account with this name already exists'],409);if($aid){$exists=mysqli_query($sql,"SELECT id FROM tbl_finance_account WHERE id=$aid AND company_id=$company AND is_deleted IN (0,1)");if(!$exists||!mysqli_num_rows($exists))financeRespond(['status'=>'error','message'=>'Account not found'],404);$ok=mysqli_query($sql,"UPDATE tbl_finance_account SET account_name='$safe',account_type=$accountType,account_number='$number',ifsc='$ifsc',branch_name='$branch',holder_name='$holder',upi_id='$upi',updated_by=$actorId WHERE id=$aid AND company_id=$company");}else{$ok=mysqli_query($sql,"INSERT INTO tbl_finance_account(company_id,account_name,account_type,account_number,ifsc,branch_name,holder_name,upi_id,opening_balance,current_balance,status,created_by,is_deleted) VALUES($company,'$safe',$accountType,'$number','$ifsc','$branch','$holder','$upi',$balance,$balance,1,$actorId,1)");$aid=mysqli_insert_id($sql);}if(!$ok){logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to save account'],500);}financeRespond(['status'=>'success','message'=>'Account saved','data'=>['id'=>$aid]]);}
-if($type===6){$aid=financeInt($p['account_id']??0);if(!$aid)financeRespond(['status'=>'error','message'=>'Account ID is required'],400);if(!$canDelete)financeRespond(['status'=>'error','message'=>'You do not have permission to archive accounts'],403);$txn=mysqli_query($sql,"SELECT COUNT(*) n FROM tbl_transaction WHERE company_id=$company AND account_id=$aid AND is_deleted IN (0,1)");$transfer=mysqli_query($sql,"SELECT COUNT(*) n FROM tbl_finance_transfer WHERE company_id=$company AND is_deleted IN (0,1) AND (from_account_id=$aid OR to_account_id=$aid)");if(($txn&&(int)mysqli_fetch_assoc($txn)['n']>0)||($transfer&&(int)mysqli_fetch_assoc($transfer)['n']>0))financeRespond(['status'=>'error','message'=>'This account has transaction history and cannot be archived'],409);$ok=mysqli_query($sql,"UPDATE tbl_finance_account SET is_deleted=2,updated_by=$actorId WHERE id=$aid AND company_id=$company AND is_deleted IN (0,1)");if(!$ok||!mysqli_affected_rows($sql))financeRespond(['status'=>'error','message'=>'Account not found'],404);financeRespond(['status'=>'success','message'=>'Account archived']);}
-if($type===7){$kind=(string)($p['kind']??'all');if(!in_array($kind,['all','income','expense'],true))financeRespond(['status'=>'error','message'=>'Invalid transaction kind'],400);$where="t.company_id=$company AND t.is_deleted IN (0,1)";if($kind==='income')$where.=' AND t.txn_type=1';if($kind==='expense')$where.=' AND t.txn_type=2';$from=trim((string)($p['from_date']??''));$to=trim((string)($p['to_date']??''));if($from!==''&&financeDate($from))$where.=" AND t.txn_date>='".financeEsc($from)."'";if($to!==''&&financeDate($to))$where.=" AND t.txn_date<='".financeEsc($to)."'";$aid=financeInt($p['account_id']??0);$category=financeInt($p['category_id']??0);if($aid)$where.=" AND t.account_id=$aid";if($category)$where.=" AND t.category_id=$category";$q=mysqli_query($sql,"SELECT t.*,c.name AS category_name,a.account_name,e.full_name AS created_by_name FROM tbl_transaction t LEFT JOIN tbl_transaction_category c ON c.id=t.category_id AND c.company_id=t.company_id LEFT JOIN tbl_finance_account a ON a.id=t.account_id AND a.company_id=t.company_id LEFT JOIN tbl_employee e ON e.id=t.created_by WHERE $where ORDER BY t.txn_date DESC,t.id DESC");if(!$q){logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to load finance transactions'],500);} $rows=[];$income=0.0;$expense=0.0;while($r=mysqli_fetch_assoc($q)){$rows[]=$r;if((int)$r['txn_type']===1)$income+=(float)$r['amount'];else$expense+=(float)$r['amount'];}financeRespond(['status'=>'success','data'=>$rows,'total'=>count($rows),'income_total'=>round($income,2),'expense_total'=>round($expense,2)]);}
-if($type===8){$tid=financeInt($p['transaction_id']??0);$kind=(string)($p['kind']??'expense');$txnType=$kind==='income'?1:2;$aid=financeInt($p['account_id']??0);$category=financeInt($p['category_id']??0);$amount=financeMoney($p['amount']??0);$date=(string)($p['transaction_date']??date('Y-m-d'));$mode=(int)($p['payment_mode']??1);$reference=financeEsc($p['reference_no']??'');$paidTo=financeEsc($p['paid_to']??'');$notes=financeEsc($p['notes']??'');$customer=financeInt($p['customer_id']??0);$lead=financeInt($p['lead_id']??0);$property=financeInt($p['property_id']??0);$unit=financeInt($p['unit_id']??0);if(!$aid||!$category||$amount<=0||!financeDate($date)||$mode<1||$mode>6)financeRespond(['status'=>'error','message'=>'Choose an account and category, and enter a valid date, payment mode and amount'],400);if($tid&&!$canEdit)financeRespond(['status'=>'error','message'=>'You do not have permission to edit transactions'],403);if(!$tid&&!$canAdd)financeRespond(['status'=>'error','message'=>'You do not have permission to add transactions'],403);$cat=mysqli_query($sql,"SELECT id FROM tbl_transaction_category WHERE id=$category AND company_id=$company AND txn_type=$txnType AND status=1 AND is_deleted IN (0,1)");if(!$cat||!mysqli_num_rows($cat))financeRespond(['status'=>'error','message'=>'Selected category is not active for this transaction type'],400);mysqli_begin_transaction($sql);$old=null;if($tid){$oldq=mysqli_query($sql,"SELECT id,txn_type,account_id,amount FROM tbl_transaction WHERE id=$tid AND company_id=$company AND is_deleted IN (0,1) LIMIT 1 FOR UPDATE");$old=$oldq?mysqli_fetch_assoc($oldq):null;if(!$old||(int)$old['txn_type']!==$txnType){mysqli_rollback($sql);financeRespond(['status'=>'error','message'=>'Transaction not found for edit'],404);}}$ids=array_values(array_unique(array_filter([$aid,$old?(int)$old['account_id']:0])));sort($ids);$balances=[];foreach($ids as $accountId){$aq=mysqli_query($sql,"SELECT current_balance FROM tbl_finance_account WHERE id=$accountId AND company_id=$company AND status=1 AND is_deleted IN (0,1) LIMIT 1 FOR UPDATE");$ar=$aq?mysqli_fetch_assoc($aq):null;if(!$ar){mysqli_rollback($sql);financeRespond(['status'=>'error','message'=>'Selected account is not active'],400);}$balances[$accountId]=(float)$ar['current_balance'];}if($old){$oldId=(int)$old['account_id'];$balances[$oldId]+=(int)$old['txn_type']===1?-(float)$old['amount']:(float)$old['amount'];}$newBalance=$balances[$aid]+($txnType===1?$amount:-$amount);if($newBalance<-.0001){mysqli_rollback($sql);financeRespond(['status'=>'error','message'=>'This expense exceeds the selected account balance'],400);}$refSql=$reference===''?'NULL':"'$reference'";$paidSql=$paidTo===''?'NULL':"'$paidTo'";$notesSql=$notes===''?'NULL':"'$notes'";$customerSql=$customer?:'NULL';$leadSql=$lead?:'NULL';$propertySql=$property?:'NULL';$unitSql=$unit?:'NULL';if($tid){$ok=mysqli_query($sql,"UPDATE tbl_transaction SET account_id=$aid,txn_date='".financeEsc($date)."',category_id=$category,amount=$amount,payment_mode=$mode,reference_no=$refSql,customer_id=$customerSql,paid_to=$paidSql,paid_by=$actorId,lead_id=$leadSql,property_id=$propertySql,unit_id=$unitSql,notes=$notesSql,updated_by=$actorId WHERE id=$tid AND company_id=$company AND is_deleted IN (0,1)");}else{$ok=mysqli_query($sql,"INSERT INTO tbl_transaction(company_id,account_id,txn_type,txn_date,category_id,amount,payment_mode,reference_no,customer_id,paid_to,paid_by,lead_id,property_id,unit_id,notes,status,created_by,is_deleted) VALUES($company,$aid,$txnType,'".financeEsc($date)."',$category,$amount,$mode,$refSql,$customerSql,$paidSql,$actorId,$leadSql,$propertySql,$unitSql,$notesSql,1,$actorId,1)");$tid=mysqli_insert_id($sql);}if($ok){foreach($balances as $accountId=>$balance){$balance=round($accountId===$aid?$newBalance:$balance,2);if(!mysqli_query($sql,"UPDATE tbl_finance_account SET current_balance=$balance,updated_by=$actorId WHERE id=$accountId AND company_id=$company")){$ok=false;break;}}}if(!$ok){mysqli_rollback($sql);logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to save transaction'],500);}mysqli_commit($sql);financeRespond(['status'=>'success','message'=>$p['transaction_id']??false?'Transaction updated':'Transaction recorded','data'=>['id'=>$tid]]);}
-if($type===9){$tid=financeInt($p['transaction_id']??0);if(!$tid)financeRespond(['status'=>'error','message'=>'Transaction ID is required'],400);if(!$canDelete)financeRespond(['status'=>'error','message'=>'You do not have permission to delete transactions'],403);mysqli_begin_transaction($sql);$q=mysqli_query($sql,"SELECT account_id,txn_type,amount FROM tbl_transaction WHERE id=$tid AND company_id=$company AND is_deleted IN (0,1) LIMIT 1 FOR UPDATE");$r=$q?mysqli_fetch_assoc($q):null;if(!$r){mysqli_rollback($sql);financeRespond(['status'=>'error','message'=>'Transaction not found'],404);}$aid=(int)$r['account_id'];$delta=(int)$r['txn_type']===1?-(float)$r['amount']:(float)$r['amount'];$ok=mysqli_query($sql,"UPDATE tbl_finance_account SET current_balance=current_balance+($delta),updated_by=$actorId WHERE id=$aid AND company_id=$company AND is_deleted IN (0,1)")&&mysqli_query($sql,"UPDATE tbl_transaction SET is_deleted=2,updated_by=$actorId WHERE id=$tid AND company_id=$company AND is_deleted IN (0,1)");if(!$ok){mysqli_rollback($sql);logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to delete transaction'],500);}mysqli_commit($sql);financeRespond(['status'=>'success','message'=>'Transaction removed and account balance reversed']);}
-if($type===10){$aid=financeInt($p['account_id']??0);$from=(string)($p['from_date']??'');$to=(string)($p['to_date']??'');if(!$aid||!financeDate($from)||!financeDate($to)||$from>$to)financeRespond(['status'=>'error','message'=>'Select an account and valid date range'],400);$accountq=mysqli_query($sql,"SELECT account_name,current_balance,opening_balance FROM tbl_finance_account WHERE id=$aid AND company_id=$company AND is_deleted IN (0,1) LIMIT 1");$account=$accountq?mysqli_fetch_assoc($accountq):null;if(!$account)financeRespond(['status'=>'error','message'=>'Account not found'],404);$fromSafe=financeEsc($from);$toSafe=financeEsc($to);$movementSql="SELECT txn_date AS movement_date,CASE WHEN txn_type=1 THEN amount ELSE -amount END AS movement,CASE WHEN txn_type=1 THEN 'Income' ELSE 'Expense' END AS movement_type,reference_no AS reference,notes,amount,category_id,NULL AS transfer_id FROM tbl_transaction WHERE company_id=$company AND account_id=$aid AND is_deleted IN (0,1) AND txn_date>='$fromSafe' UNION ALL SELECT transfer_date,CASE WHEN from_account_id=$aid THEN -amount ELSE amount END,CASE WHEN from_account_id=$aid THEN 'Transfer out' ELSE 'Transfer in' END,transfer_number,remarks,amount,NULL,id FROM tbl_finance_transfer WHERE company_id=$company AND (from_account_id=$aid OR to_account_id=$aid) AND is_deleted IN (0,1) AND transfer_date>='$fromSafe'";$later=mysqli_query($sql,"SELECT COALESCE(SUM(movement),0) net FROM ($movementSql) movements");if(!$later){logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to calculate account opening balance'],500);}$opening=round((float)$account['current_balance']-(float)mysqli_fetch_assoc($later)['net'],2);$rowsq=mysqli_query($sql,"SELECT m.*,c.name AS category_name FROM ($movementSql) m LEFT JOIN tbl_transaction_category c ON c.id=m.category_id AND c.company_id=$company WHERE m.movement_date<='$toSafe' ORDER BY m.movement_date ASC,COALESCE(m.transfer_id,0) ASC");if(!$rowsq){logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to load account statement'],500);}$rows=[];$balance=$opening;$debits=0.0;$credits=0.0;while($r=mysqli_fetch_assoc($rowsq)){$balance+=(float)$r['movement'];$r['running_balance']=round($balance,2);$r['debit']=(float)$r['movement']<0?abs((float)$r['movement']):0;$r['credit']=(float)$r['movement']>0?(float)$r['movement']:0;$debits+=$r['debit'];$credits+=$r['credit'];$rows[]=$r;}financeRespond(['status'=>'success','data'=>$rows,'account_name'=>$account['account_name'],'opening_balance'=>$opening,'closing_balance'=>round($balance,2),'debit_total'=>round($debits,2),'credit_total'=>round($credits,2)]);}
-if($type===11){$fromId=financeInt($p['from_account_id']??0);$toId=financeInt($p['to_account_id']??0);$amount=financeMoney($p['amount']??0);$date=(string)($p['transfer_date']??date('Y-m-d'));$number=trim((string)($p['transfer_number']??''));$remarks=financeEsc($p['remarks']??'');if(!$canAdd)financeRespond(['status'=>'error','message'=>'You do not have permission to transfer funds'],403);if(!$fromId||!$toId||$fromId===$toId||$amount<=0||!financeDate($date)||$number===''||mb_strlen($number)>60)financeRespond(['status'=>'error','message'=>'Select different accounts and enter a transfer number, date and positive amount'],400);mysqli_begin_transaction($sql);$ids=[$fromId,$toId];sort($ids);$balances=[];foreach($ids as $aid){$q=mysqli_query($sql,"SELECT current_balance FROM tbl_finance_account WHERE id=$aid AND company_id=$company AND status=1 AND is_deleted IN (0,1) LIMIT 1 FOR UPDATE");$r=$q?mysqli_fetch_assoc($q):null;if(!$r){mysqli_rollback($sql);financeRespond(['status'=>'error','message'=>'Both accounts must be active in this company'],400);}$balances[$aid]=(float)$r['current_balance'];}if($balances[$fromId]<$amount){mysqli_rollback($sql);financeRespond(['status'=>'error','message'=>'The source account does not have enough balance'],400);}$safeNumber=financeEsc($number);$ok=mysqli_query($sql,"INSERT INTO tbl_finance_transfer(company_id,transfer_number,from_account_id,to_account_id,amount,transfer_date,remarks,created_by,is_deleted) VALUES($company,'$safeNumber',$fromId,$toId,$amount,'".financeEsc($date)."','$remarks',$actorId,1)");if($ok){$balances[$fromId]=round($balances[$fromId]-$amount,2);$balances[$toId]=round($balances[$toId]+$amount,2);foreach($balances as $aid=>$balance){if(!mysqli_query($sql,"UPDATE tbl_finance_account SET current_balance=$balance,updated_by=$actorId WHERE id=$aid AND company_id=$company")){$ok=false;break;}}}if(!$ok){mysqli_rollback($sql);logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to complete account transfer'],500);}mysqli_commit($sql);financeRespond(['status'=>'success','message'=>'Account transfer completed','data'=>['id'=>mysqli_insert_id($sql)]]);}
-if($type===12){$from=(string)($p['from_date']??date('Y-m-01'));$to=(string)($p['to_date']??date('Y-m-d'));if(!financeDate($from)||!financeDate($to)||$from>$to)financeRespond(['status'=>'error','message'=>'Select a valid start and end date'],400);$fromSafe=financeEsc($from);$toSafe=financeEsc($to);$accountq=mysqli_query($sql,"SELECT COUNT(*) account_count,COALESCE(SUM(current_balance),0) account_balance FROM tbl_finance_account WHERE company_id=$company AND status=1 AND is_deleted IN (0,1)");$accountTotals=$accountq?mysqli_fetch_assoc($accountq):['account_count'=>0,'account_balance'=>0];$totalsq=mysqli_query($sql,"SELECT COALESCE(SUM(CASE WHEN txn_type=1 THEN amount ELSE 0 END),0) income,COALESCE(SUM(CASE WHEN txn_type=2 THEN amount ELSE 0 END),0) expense,COUNT(*) transaction_count FROM tbl_transaction WHERE company_id=$company AND is_deleted IN (0,1) AND txn_type IN (1,2) AND txn_date BETWEEN '$fromSafe' AND '$toSafe'");if(!$totalsq){logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to calculate finance dashboard'],500);}$totals=mysqli_fetch_assoc($totalsq);$months=[];$q=mysqli_query($sql,"SELECT DATE_FORMAT(txn_date,'%Y-%m') month,SUM(CASE WHEN txn_type=1 THEN amount ELSE 0 END) income,SUM(CASE WHEN txn_type=2 THEN amount ELSE 0 END) expense FROM tbl_transaction WHERE company_id=$company AND is_deleted IN (0,1) AND txn_type IN (1,2) AND txn_date BETWEEN '$fromSafe' AND '$toSafe' GROUP BY DATE_FORMAT(txn_date,'%Y-%m') ORDER BY month");if($q)while($r=mysqli_fetch_assoc($q))$months[]=$r;$categories=[];$q=mysqli_query($sql,"SELECT c.name,SUM(t.amount) amount FROM tbl_transaction t LEFT JOIN tbl_transaction_category c ON c.id=t.category_id AND c.company_id=t.company_id WHERE t.company_id=$company AND t.txn_type=2 AND t.is_deleted IN (0,1) AND t.txn_date BETWEEN '$fromSafe' AND '$toSafe' GROUP BY c.id,c.name ORDER BY amount DESC");if($q)while($r=mysqli_fetch_assoc($q))$categories[]=$r;$accounts=[];$q=mysqli_query($sql,"SELECT id,account_name,account_type,current_balance FROM tbl_finance_account WHERE company_id=$company AND status=1 AND is_deleted IN (0,1) ORDER BY account_name");if($q)while($r=mysqli_fetch_assoc($q))$accounts[]=$r;financeRespond(['status'=>'success','data'=>['account_count'=>(int)$accountTotals['account_count'],'account_balance'=>(float)$accountTotals['account_balance'],'income'=>(float)$totals['income'],'expense'=>(float)$totals['expense'],'net'=>(float)$totals['income']-(float)$totals['expense'],'transaction_count'=>(int)$totals['transaction_count'],'monthly'=>$months,'expense_categories'=>$categories,'accounts'=>$accounts]]);}
-if($type===13){$q=mysqli_query($sql,"SELECT t.id,t.transfer_number,t.from_account_id,t.to_account_id,t.amount,t.transfer_date,t.remarks,t.created_at,a.account_name AS from_account_name,b.account_name AS to_account_name FROM tbl_finance_transfer t JOIN tbl_finance_account a ON a.id=t.from_account_id AND a.company_id=t.company_id JOIN tbl_finance_account b ON b.id=t.to_account_id AND b.company_id=t.company_id WHERE t.company_id=$company AND t.is_deleted IN (0,1) ORDER BY t.transfer_date DESC,t.id DESC");if(!$q){logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to load transfers'],500);} $rows=[];while($r=mysqli_fetch_assoc($q))$rows[]=$r;financeRespond(['status'=>'success','data'=>$rows,'total'=>count($rows)]);}
-if($type===14){$transferId=financeInt($p['transfer_id']??0);if(!$transferId)financeRespond(['status'=>'error','message'=>'Transfer ID is required'],400);if(!$canDelete)financeRespond(['status'=>'error','message'=>'You do not have permission to delete transfers'],403);mysqli_begin_transaction($sql);$q=mysqli_query($sql,"SELECT from_account_id,to_account_id,amount FROM tbl_finance_transfer WHERE id=$transferId AND company_id=$company AND is_deleted IN (0,1) LIMIT 1 FOR UPDATE");$r=$q?mysqli_fetch_assoc($q):null;if(!$r){mysqli_rollback($sql);financeRespond(['status'=>'error','message'=>'Transfer not found'],404);}$fromId=(int)$r['from_account_id'];$toId=(int)$r['to_account_id'];$amount=(float)$r['amount'];$ok=mysqli_query($sql,"UPDATE tbl_finance_account SET current_balance=current_balance+$amount,updated_by=$actorId WHERE id=$fromId AND company_id=$company")&&mysqli_query($sql,"UPDATE tbl_finance_account SET current_balance=current_balance-$amount,updated_by=$actorId WHERE id=$toId AND company_id=$company")&&mysqli_query($sql,"UPDATE tbl_finance_transfer SET is_deleted=2 WHERE id=$transferId AND company_id=$company");if(!$ok){mysqli_rollback($sql);logError('finance',mysqli_error($sql));financeRespond(['status'=>'error','message'=>'Unable to reverse transfer'],500);}mysqli_commit($sql);financeRespond(['status'=>'success','message'=>'Transfer deleted and balances reversed']);}
-financeRespond(['status'=>'error','message'=>'Unsupported finance request type'],400);
+// v1_api/finance.php
+require_once 'dbconnection.php';
+
+$postData = json_decode(file_get_contents('php://input'), true);
+logRequest('finance', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('finance', ['status' => 'error', 'message' => 'No data received'], 400);
+}
+
+$bad_field = checkInput($postData);
+if ($bad_field != '') {
+    sendResponse('finance', ['status' => 'error', 'message' => "Script or query is not allowed in $bad_field"], 400);
+}
+
+$type           = isset($postData['type'])           ? intval($postData['type'])           : 0;
+$company_id     = isset($postData['company_id'])     ? intval($postData['company_id'])     : 0;
+$employee_id    = isset($postData['employee_id'])    ? intval($postData['employee_id'])    : 0;
+$category_id    = isset($postData['category_id'])    ? intval($postData['category_id'])    : 0;
+$account_id     = isset($postData['account_id'])     ? intval($postData['account_id'])     : 0;
+$transaction_id = isset($postData['transaction_id']) ? intval($postData['transaction_id']) : 0;
+$transfer_id    = isset($postData['transfer_id'])    ? intval($postData['transfer_id'])    : 0;
+$category_type  = isset($postData['category_type'])  ? intval($postData['category_type'])  : 0;   // 1 = income, 2 = expense
+$amount         = isset($postData['amount']) && is_numeric($postData['amount']) ? round(floatval($postData['amount']), 2) : 0;
+
+if ($company_id <= 0)  { sendResponse('finance', ['status' => 'error', 'message' => 'Company ID is required'], 401); }
+if ($employee_id <= 0) { sendResponse('finance', ['status' => 'error', 'message' => 'Employee ID is required'], 401); }
+
+$employee = getActiveEmployee($sql, $company_id, $employee_id);
+if (!$employee) {
+    sendResponse('finance', ['status' => 'error', 'message' => 'Employee or company is inactive. Sign in again.'], 401);
+}
+
+$permission = getPermission($sql, $employee, 'finance');
+if (!$permission['can_view']) {
+    sendResponse('finance', ['status' => 'error', 'message' => 'You do not have permission to view finance records'], 403);
+}
+
+$code     = 200;
+$response = ['status' => 'error', 'message' => 'Invalid request'];
+
+switch ($type) {
+    // ── CATEGORY LIST ─────────────────────────────────────────────────────────
+    case 1:
+        if ($category_type != 1 && $category_type != 2) { $code = 400; $response = ['status' => 'error', 'message' => 'Category type must be income or expense']; break; }
+
+        $result = dbQ($sql, "SELECT id, company_id, txn_type, name, nature, description, status, is_deleted, created_at, updated_at
+                             FROM tbl_transaction_category
+                             WHERE company_id = $company_id AND txn_type = $category_type AND status = 1 AND is_deleted IN (0, 1)
+                             ORDER BY name");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            $response = [
+                'status'     => 'success',
+                'data'       => $rows,
+                'total'      => count($rows),
+                'can_add'    => $permission['can_add'],
+                'can_edit'   => $permission['can_edit'],
+                'can_delete' => $permission['can_delete'],
+            ];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load finance categories'];
+        }
+        break;
+
+    // ── CATEGORY ADD / UPDATE ─────────────────────────────────────────────────
+    case 2:
+        $name        = isset($postData['name'])        ? trim($postData['name'])        : '';
+        $nature      = isset($postData['nature'])      ? intval($postData['nature'])    : 0;
+        $description = isset($postData['description']) ? mysqli_real_escape_string($sql, trim($postData['description'])) : '';
+
+        if ($category_id > 0 && !$permission['can_edit'])  { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to edit categories']; break; }
+        if ($category_id <= 0 && !$permission['can_add'])  { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to add categories'];  break; }
+        if ($category_type != 1 && $category_type != 2)    { $code = 400; $response = ['status' => 'error', 'message' => 'Category type must be income or expense'];      break; }
+        if ($name === '')                                  { $code = 400; $response = ['status' => 'error', 'message' => 'Category name is required'];                    break; }
+        if (mb_strlen($name) > 100)                        { $code = 400; $response = ['status' => 'error', 'message' => 'Category name can be maximum 100 characters'];  break; }
+
+        $name = mysqli_real_escape_string($sql, $name);
+
+        $duplicateResult = dbQ($sql, "SELECT id FROM tbl_transaction_category
+                                      WHERE company_id = $company_id AND txn_type = $category_type AND LOWER(name) = LOWER('$name')
+                                        AND is_deleted IN (0, 1) AND id <> $category_id
+                                      LIMIT 1");
+        if ($duplicateResult && mysqli_num_rows($duplicateResult) > 0) {
+            $code     = 409;
+            $response = ['status' => 'error', 'message' => 'This category already exists'];
+            break;
+        }
+
+        $nature_value = $nature != 0 ? $nature : 'NULL';
+
+        if ($category_id > 0) {
+            $query = "UPDATE tbl_transaction_category
+                      SET name        = '$name',
+                          nature      = $nature_value,
+                          description = '$description',
+                          updated_by  = $employee_id
+                      WHERE id = $category_id AND company_id = $company_id AND txn_type = $category_type AND is_deleted IN (0, 1)";
+        } else {
+            $query = "INSERT INTO tbl_transaction_category
+                        (company_id, txn_type, name, nature, description, status, created_by, is_deleted)
+                      VALUES
+                        ($company_id, $category_type, '$name', $nature_value, '$description', 1, $employee_id, 1)";
+        }
+
+        if (dbQ($sql, $query)) {
+            if ($category_id <= 0) {
+                $category_id = mysqli_insert_id($sql);
+            }
+            $response = ['status' => 'success', 'message' => 'Category saved', 'data' => ['id' => $category_id]];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to save category'];
+        }
+        break;
+
+    // ── CATEGORY DELETE (soft) ────────────────────────────────────────────────
+    case 3:
+        if ($category_id <= 0)          { $code = 400; $response = ['status' => 'error', 'message' => 'Category ID is required'];                           break; }
+        if (!$permission['can_delete']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to archive categories']; break; }
+
+        $usedResult = dbQ($sql, "SELECT id FROM tbl_transaction WHERE company_id = $company_id AND category_id = $category_id AND is_deleted IN (0, 1) LIMIT 1");
+        if ($usedResult && mysqli_num_rows($usedResult) > 0) {
+            $code     = 409;
+            $response = ['status' => 'error', 'message' => 'This category is already used by transactions and cannot be archived'];
+            break;
+        }
+
+        $result = dbQ($sql, "UPDATE tbl_transaction_category SET is_deleted = 2, updated_by = $employee_id WHERE id = $category_id AND company_id = $company_id AND is_deleted IN (0, 1)");
+
+        if ($result && mysqli_affected_rows($sql) > 0) {
+            $response = ['status' => 'success', 'message' => 'Category archived'];
+        } else {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Category not found or could not be archived'];
+        }
+        break;
+
+    // ── ACCOUNT LIST ──────────────────────────────────────────────────────────
+    case 4:
+        $result = dbQ($sql, "SELECT id, account_name, account_type, account_number, ifsc, branch_name, holder_name, upi_id,
+                                    opening_balance, current_balance, status, created_at
+                             FROM tbl_finance_account
+                             WHERE company_id = $company_id AND is_deleted IN (0, 1)
+                             ORDER BY account_name");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            $response = [
+                'status'     => 'success',
+                'data'       => $rows,
+                'total'      => count($rows),
+                'can_add'    => $permission['can_add'],
+                'can_edit'   => $permission['can_edit'],
+                'can_delete' => $permission['can_delete'],
+            ];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load accounts. Run finance_migration.sql first.'];
+        }
+        break;
+
+    // ── ACCOUNT ADD / UPDATE ──────────────────────────────────────────────────
+    case 5:
+        $account_name    = isset($postData['account_name'])    ? trim($postData['account_name'])      : '';
+        $account_type    = isset($postData['account_type'])    ? intval($postData['account_type'])    : 1;
+        $account_number  = isset($postData['account_number'])  ? mysqli_real_escape_string($sql, trim($postData['account_number'])) : '';
+        $ifsc            = isset($postData['ifsc'])            ? mysqli_real_escape_string($sql, trim($postData['ifsc']))           : '';
+        $branch_name     = isset($postData['branch_name'])     ? mysqli_real_escape_string($sql, trim($postData['branch_name']))    : '';
+        $holder_name     = isset($postData['holder_name'])     ? mysqli_real_escape_string($sql, trim($postData['holder_name']))    : '';
+        $upi_id          = isset($postData['upi_id'])          ? mysqli_real_escape_string($sql, trim($postData['upi_id']))         : '';
+        $opening_balance = isset($postData['opening_balance']) ? round(floatval($postData['opening_balance']), 2)                   : 0;
+
+        if ($account_id > 0 && !$permission['can_edit']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to edit accounts'];  break; }
+        if ($account_id <= 0 && !$permission['can_add']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to add accounts'];   break; }
+        if ($account_name === '')                        { $code = 400; $response = ['status' => 'error', 'message' => 'Account name is required'];                     break; }
+        if (mb_strlen($account_name) > 120)              { $code = 400; $response = ['status' => 'error', 'message' => 'Account name can be maximum 120 characters'];   break; }
+        if ($account_type < 1 || $account_type > 4)      { $code = 400; $response = ['status' => 'error', 'message' => 'Account type is not valid'];                    break; }
+        if ($opening_balance < 0)                        { $code = 400; $response = ['status' => 'error', 'message' => 'Opening balance can not be negative'];          break; }
+
+        logHide($account_number);
+        $account_name = mysqli_real_escape_string($sql, $account_name);
+
+        $duplicateResult = dbQ($sql, "SELECT id FROM tbl_finance_account
+                                      WHERE company_id = $company_id AND LOWER(account_name) = LOWER('$account_name')
+                                        AND is_deleted IN (0, 1) AND id <> $account_id
+                                      LIMIT 1");
+        if ($duplicateResult && mysqli_num_rows($duplicateResult) > 0) {
+            $code     = 409;
+            $response = ['status' => 'error', 'message' => 'An account with this name already exists'];
+            break;
+        }
+
+        if ($account_id > 0) {
+            $checkResult = dbQ($sql, "SELECT id FROM tbl_finance_account WHERE id = $account_id AND company_id = $company_id AND is_deleted IN (0, 1)");
+            if (!$checkResult || mysqli_num_rows($checkResult) == 0) {
+                $code     = 404;
+                $response = ['status' => 'error', 'message' => 'Account not found'];
+                break;
+            }
+
+            // Balance is not changed from here
+            $query = "UPDATE tbl_finance_account
+                      SET account_name   = '$account_name',
+                          account_type   = $account_type,
+                          account_number = '$account_number',
+                          ifsc           = '$ifsc',
+                          branch_name    = '$branch_name',
+                          holder_name    = '$holder_name',
+                          upi_id         = '$upi_id',
+                          updated_by     = $employee_id
+                      WHERE id = $account_id AND company_id = $company_id";
+        } else {
+            $query = "INSERT INTO tbl_finance_account
+                        (company_id, account_name, account_type, account_number, ifsc,
+                         branch_name, holder_name, upi_id, opening_balance, current_balance,
+                         status, created_by, is_deleted)
+                      VALUES
+                        ($company_id, '$account_name', $account_type, '$account_number', '$ifsc',
+                         '$branch_name', '$holder_name', '$upi_id', $opening_balance, $opening_balance,
+                         1, $employee_id, 1)";
+        }
+
+        if (dbQ($sql, $query)) {
+            if ($account_id <= 0) {
+                $account_id = mysqli_insert_id($sql);
+            }
+            $response = ['status' => 'success', 'message' => 'Account saved', 'data' => ['id' => $account_id]];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to save account'];
+        }
+        break;
+
+    // ── ACCOUNT DELETE (soft) ─────────────────────────────────────────────────
+    case 6:
+        if ($account_id <= 0)           { $code = 400; $response = ['status' => 'error', 'message' => 'Account ID is required'];                         break; }
+        if (!$permission['can_delete']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to archive accounts']; break; }
+
+        $transactionResult = dbQ($sql, "SELECT id FROM tbl_transaction WHERE company_id = $company_id AND account_id = $account_id AND is_deleted IN (0, 1) LIMIT 1");
+        $transferResult    = dbQ($sql, "SELECT id FROM tbl_finance_transfer WHERE company_id = $company_id AND is_deleted IN (0, 1) AND (from_account_id = $account_id OR to_account_id = $account_id) LIMIT 1");
+
+        if (($transactionResult && mysqli_num_rows($transactionResult) > 0) || ($transferResult && mysqli_num_rows($transferResult) > 0)) {
+            $code     = 409;
+            $response = ['status' => 'error', 'message' => 'This account has transaction history and cannot be archived'];
+            break;
+        }
+
+        $result = dbQ($sql, "UPDATE tbl_finance_account SET is_deleted = 2, updated_by = $employee_id WHERE id = $account_id AND company_id = $company_id AND is_deleted IN (0, 1)");
+
+        if ($result && mysqli_affected_rows($sql) > 0) {
+            $response = ['status' => 'success', 'message' => 'Account archived'];
+        } else {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Account not found'];
+        }
+        break;
+
+    // ── TRANSACTION LIST ──────────────────────────────────────────────────────
+    case 7:
+        $kind      = isset($postData['kind'])      ? trim($postData['kind'])      : 'all';
+        $from_date = isset($postData['from_date']) ? trim($postData['from_date']) : '';
+        $to_date   = isset($postData['to_date'])   ? trim($postData['to_date'])   : '';
+
+        if (!in_array($kind, ['all', 'income', 'expense'])) { $code = 400; $response = ['status' => 'error', 'message' => 'Invalid transaction kind']; break; }
+
+        $where = "t.company_id = $company_id AND t.is_deleted IN (0, 1)";
+        if ($kind === 'income')      { $where .= " AND t.txn_type = 1"; }
+        if ($kind === 'expense')     { $where .= " AND t.txn_type = 2"; }
+        if (isValidDate($from_date)) { $where .= " AND t.txn_date >= '$from_date'"; }
+        if (isValidDate($to_date))   { $where .= " AND t.txn_date <= '$to_date'"; }
+        if ($account_id > 0)         { $where .= " AND t.account_id = $account_id"; }
+        if ($category_id > 0)        { $where .= " AND t.category_id = $category_id"; }
+
+        $result = dbQ($sql, "SELECT t.*, c.name AS category_name, a.account_name, e.full_name AS created_by_name
+                             FROM tbl_transaction t
+                             LEFT JOIN tbl_transaction_category c ON c.id = t.category_id AND c.company_id = t.company_id
+                             LEFT JOIN tbl_finance_account a ON a.id = t.account_id AND a.company_id = t.company_id
+                             LEFT JOIN tbl_employee e ON e.id = t.created_by
+                             WHERE $where
+                             ORDER BY t.txn_date DESC, t.id DESC");
+
+        if ($result) {
+            $rows          = [];
+            $income_total  = 0;
+            $expense_total = 0;
+            while ($row = mysqli_fetch_assoc($result)) {
+                if ($row['txn_type'] == 1) {
+                    $income_total += (float)$row['amount'];
+                } else {
+                    $expense_total += (float)$row['amount'];
+                }
+                $rows[] = $row;
+            }
+            $response = [
+                'status'        => 'success',
+                'data'          => $rows,
+                'total'         => count($rows),
+                'income_total'  => round($income_total, 2),
+                'expense_total' => round($expense_total, 2),
+            ];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load finance transactions'];
+        }
+        break;
+
+    // ── TRANSACTION ADD / UPDATE ──────────────────────────────────────────────
+    case 8:
+        $kind             = isset($postData['kind'])             ? trim($postData['kind'])             : 'expense';
+        $transaction_date = isset($postData['transaction_date']) ? trim($postData['transaction_date']) : $date;
+        $payment_mode     = isset($postData['payment_mode'])     ? intval($postData['payment_mode'])   : 1;
+        $reference_no     = isset($postData['reference_no'])     ? mysqli_real_escape_string($sql, trim($postData['reference_no'])) : '';
+        $paid_to          = isset($postData['paid_to'])          ? mysqli_real_escape_string($sql, trim($postData['paid_to']))      : '';
+        $notes            = isset($postData['notes'])            ? mysqli_real_escape_string($sql, trim($postData['notes']))        : '';
+        $customer_id      = isset($postData['customer_id'])      ? intval($postData['customer_id'])    : 0;
+        $lead_id          = isset($postData['lead_id'])          ? intval($postData['lead_id'])        : 0;
+        $property_id      = isset($postData['property_id'])      ? intval($postData['property_id'])    : 0;
+        $unit_id          = isset($postData['unit_id'])          ? intval($postData['unit_id'])        : 0;
+        $txn_type         = $kind === 'income' ? 1 : 2;
+        $is_update        = $transaction_id > 0;
+
+        if ($is_update && !$permission['can_edit']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to edit transactions']; break; }
+        if (!$is_update && !$permission['can_add']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to add transactions'];  break; }
+        if ($account_id <= 0)                       { $code = 400; $response = ['status' => 'error', 'message' => 'Account is required'];                             break; }
+        if ($category_id <= 0)                      { $code = 400; $response = ['status' => 'error', 'message' => 'Category is required'];                            break; }
+        if ($amount <= 0)                           { $code = 400; $response = ['status' => 'error', 'message' => 'Amount must be greater than 0'];                   break; }
+        if (!isValidDate($transaction_date))        { $code = 400; $response = ['status' => 'error', 'message' => 'Transaction date is not valid'];                   break; }
+        if ($payment_mode < 1 || $payment_mode > 6) { $code = 400; $response = ['status' => 'error', 'message' => 'Payment mode is not valid'];                       break; }
+
+        $categoryResult = dbQ($sql, "SELECT id FROM tbl_transaction_category WHERE id = $category_id AND company_id = $company_id AND txn_type = $txn_type AND status = 1 AND is_deleted IN (0, 1)");
+        if (!$categoryResult || mysqli_num_rows($categoryResult) == 0) {
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => 'Selected category is not active for this transaction type'];
+            break;
+        }
+
+        mysqli_begin_transaction($sql);
+
+        // Old transaction
+        $oldData     = null;
+        $account_ids = [$account_id];
+        if ($is_update) {
+            $oldResult = dbQ($sql, "SELECT id, txn_type, account_id, amount FROM tbl_transaction WHERE id = $transaction_id AND company_id = $company_id AND is_deleted IN (0, 1) LIMIT 1 FOR UPDATE");
+            $oldData   = $oldResult ? mysqli_fetch_assoc($oldResult) : null;
+            if (!$oldData || $oldData['txn_type'] != $txn_type) {
+                mysqli_rollback($sql);
+                $code     = 404;
+                $response = ['status' => 'error', 'message' => 'Transaction not found for edit'];
+                break;
+            }
+
+            $old_account_id = (int)$oldData['account_id'];
+            if ($old_account_id > 0 && $old_account_id != $account_id) {
+                $account_ids[] = $old_account_id;
+            }
+        }
+
+        // Lock accounts and get current balance
+        sort($account_ids);
+        $balances = [];
+        foreach ($account_ids as $lock_id) {
+            $accountResult = dbQ($sql, "SELECT current_balance FROM tbl_finance_account WHERE id = $lock_id AND company_id = $company_id AND status = 1 AND is_deleted IN (0, 1) LIMIT 1 FOR UPDATE");
+            $accountData   = $accountResult ? mysqli_fetch_assoc($accountResult) : null;
+            if ($accountData) {
+                $balances[$lock_id] = (float)$accountData['current_balance'];
+            }
+        }
+        if (count($balances) != count($account_ids)) {
+            mysqli_rollback($sql);
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => 'Selected account is not active'];
+            break;
+        }
+
+        // Reverse old amount: old income is minus, old expense is plus
+        if ($oldData && $old_account_id > 0) {
+            if ($oldData['txn_type'] == 1) {
+                $balances[$old_account_id] -= (float)$oldData['amount'];
+            } else {
+                $balances[$old_account_id] += (float)$oldData['amount'];
+            }
+        }
+
+        // Apply new amount: income is plus, expense is minus
+        if ($txn_type == 1) {
+            $balances[$account_id] += $amount;
+        } else {
+            $balances[$account_id] -= $amount;
+        }
+
+        if ($balances[$account_id] < -0.0001) {
+            mysqli_rollback($sql);
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => 'This expense exceeds the selected account balance'];
+            break;
+        }
+
+        $reference_value = $reference_no === '' ? 'NULL' : "'$reference_no'";
+        $paid_to_value   = $paid_to === ''      ? 'NULL' : "'$paid_to'";
+        $notes_value     = $notes === ''        ? 'NULL' : "'$notes'";
+        $customer_value  = $customer_id > 0     ? $customer_id : 'NULL';
+        $lead_value      = $lead_id > 0         ? $lead_id : 'NULL';
+        $property_value  = $property_id > 0     ? $property_id : 'NULL';
+        $unit_value      = $unit_id > 0         ? $unit_id : 'NULL';
+
+        if ($is_update) {
+            $query = "UPDATE tbl_transaction
+                      SET account_id   = $account_id,
+                          txn_date     = '$transaction_date',
+                          category_id  = $category_id,
+                          amount       = $amount,
+                          payment_mode = $payment_mode,
+                          reference_no = $reference_value,
+                          customer_id  = $customer_value,
+                          paid_to      = $paid_to_value,
+                          paid_by      = $employee_id,
+                          lead_id      = $lead_value,
+                          property_id  = $property_value,
+                          unit_id      = $unit_value,
+                          notes        = $notes_value,
+                          updated_by   = $employee_id
+                      WHERE id = $transaction_id AND company_id = $company_id AND is_deleted IN (0, 1)";
+        } else {
+            $query = "INSERT INTO tbl_transaction
+                        (company_id, account_id, txn_type, txn_date, category_id, amount,
+                         payment_mode, reference_no, customer_id, paid_to, paid_by,
+                         lead_id, property_id, unit_id, notes, status, created_by, is_deleted)
+                      VALUES
+                        ($company_id, $account_id, $txn_type, '$transaction_date', $category_id, $amount,
+                         $payment_mode, $reference_value, $customer_value, $paid_to_value, $employee_id,
+                         $lead_value, $property_value, $unit_value, $notes_value, 1, $employee_id, 1)";
+        }
+
+        $ok = dbQ($sql, $query);
+        if ($ok && !$is_update) {
+            $transaction_id = mysqli_insert_id($sql);
+        }
+
+        // Save new balance
+        foreach ($balances as $balance_id => $balance) {
+            if ($ok) {
+                $balance = round($balance, 2);
+                $ok = dbQ($sql, "UPDATE tbl_finance_account SET current_balance = $balance, updated_by = $employee_id WHERE id = $balance_id AND company_id = $company_id");
+            }
+        }
+
+        if ($ok) {
+            mysqli_commit($sql);
+            $response = [
+                'status'  => 'success',
+                'message' => $is_update ? 'Transaction updated' : 'Transaction recorded',
+                'data'    => ['id' => $transaction_id],
+            ];
+        } else {
+            mysqli_rollback($sql);
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to save transaction'];
+        }
+        break;
+
+    // ── TRANSACTION DELETE (soft) and reverse balance ─────────────────────────
+    case 9:
+        if ($transaction_id <= 0)       { $code = 400; $response = ['status' => 'error', 'message' => 'Transaction ID is required'];                        break; }
+        if (!$permission['can_delete']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to delete transactions']; break; }
+
+        mysqli_begin_transaction($sql);
+
+        $oldResult = dbQ($sql, "SELECT account_id, txn_type, amount FROM tbl_transaction WHERE id = $transaction_id AND company_id = $company_id AND is_deleted IN (0, 1) LIMIT 1 FOR UPDATE");
+        $oldData   = $oldResult ? mysqli_fetch_assoc($oldResult) : null;
+        if (!$oldData) {
+            mysqli_rollback($sql);
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Transaction not found'];
+            break;
+        }
+
+        // Income is minus from balance, expense is plus in balance
+        $old_account_id = (int)$oldData['account_id'];
+        $old_amount     = (float)$oldData['amount'];
+        $sign           = $oldData['txn_type'] == 1 ? '-' : '+';
+
+        $balanceUpdate     = dbQ($sql, "UPDATE tbl_finance_account SET current_balance = current_balance $sign $old_amount, updated_by = $employee_id WHERE id = $old_account_id AND company_id = $company_id AND is_deleted IN (0, 1)");
+        $transactionDelete = dbQ($sql, "UPDATE tbl_transaction SET is_deleted = 2, updated_by = $employee_id WHERE id = $transaction_id AND company_id = $company_id AND is_deleted IN (0, 1)");
+
+        if ($balanceUpdate && $transactionDelete) {
+            mysqli_commit($sql);
+            $response = ['status' => 'success', 'message' => 'Transaction removed and account balance reversed'];
+        } else {
+            mysqli_rollback($sql);
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to delete transaction'];
+        }
+        break;
+
+    // ── ACCOUNT STATEMENT ─────────────────────────────────────────────────────
+    case 10:
+        $from_date = isset($postData['from_date']) ? trim($postData['from_date']) : '';
+        $to_date   = isset($postData['to_date'])   ? trim($postData['to_date'])   : '';
+
+        if ($account_id <= 0)          { $code = 400; $response = ['status' => 'error', 'message' => 'Account is required'];            break; }
+        if ($from_date === '')         { $code = 400; $response = ['status' => 'error', 'message' => 'From date is required'];          break; }
+        if ($to_date === '')           { $code = 400; $response = ['status' => 'error', 'message' => 'To date is required'];            break; }
+        if (!isValidDate($from_date))  { $code = 400; $response = ['status' => 'error', 'message' => 'From date is not valid'];         break; }
+        if (!isValidDate($to_date))    { $code = 400; $response = ['status' => 'error', 'message' => 'To date is not valid'];           break; }
+        if ($from_date > $to_date)     { $code = 400; $response = ['status' => 'error', 'message' => 'To date must be after from date']; break; }
+
+        $accountResult = dbQ($sql, "SELECT account_name, current_balance FROM tbl_finance_account WHERE id = $account_id AND company_id = $company_id AND is_deleted IN (0, 1) LIMIT 1");
+        $accountData   = $accountResult ? mysqli_fetch_assoc($accountResult) : null;
+        if (!$accountData) {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Account not found'];
+            break;
+        }
+
+        // All transactions and transfers of this account after from date
+        $movement_query = "SELECT txn_date AS movement_date,
+                                  CASE WHEN txn_type = 1 THEN amount ELSE -amount END AS movement,
+                                  CASE WHEN txn_type = 1 THEN 'Income' ELSE 'Expense' END AS movement_type,
+                                  reference_no AS reference, notes, amount, category_id, NULL AS transfer_id
+                           FROM tbl_transaction
+                           WHERE company_id = $company_id AND account_id = $account_id AND is_deleted IN (0, 1) AND txn_date >= '$from_date'
+                           UNION ALL
+                           SELECT transfer_date,
+                                  CASE WHEN from_account_id = $account_id THEN -amount ELSE amount END,
+                                  CASE WHEN from_account_id = $account_id THEN 'Transfer out' ELSE 'Transfer in' END,
+                                  transfer_number, remarks, amount, NULL, id
+                           FROM tbl_finance_transfer
+                           WHERE company_id = $company_id AND (from_account_id = $account_id OR to_account_id = $account_id)
+                             AND is_deleted IN (0, 1) AND transfer_date >= '$from_date'";
+
+        // Opening balance = current balance - all movement after from date
+        $netResult = dbQ($sql, "SELECT COALESCE(SUM(movement), 0) AS net FROM ($movement_query) movements");
+        if (!$netResult) {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to calculate account opening balance'];
+            break;
+        }
+        $netData         = mysqli_fetch_assoc($netResult);
+        $opening_balance = round((float)$accountData['current_balance'] - (float)$netData['net'], 2);
+
+        $result = dbQ($sql, "SELECT m.*, c.name AS category_name
+                             FROM ($movement_query) m
+                             LEFT JOIN tbl_transaction_category c ON c.id = m.category_id AND c.company_id = $company_id
+                             WHERE m.movement_date <= '$to_date'
+                             ORDER BY m.movement_date ASC, COALESCE(m.transfer_id, 0) ASC");
+
+        if ($result) {
+            $rows         = [];
+            $balance      = $opening_balance;
+            $debit_total  = 0;
+            $credit_total = 0;
+
+            while ($row = mysqli_fetch_assoc($result)) {
+                $movement = (float)$row['movement'];
+                $balance += $movement;
+
+                $row['running_balance'] = round($balance, 2);
+                $row['debit']           = $movement < 0 ? abs($movement) : 0;
+                $row['credit']          = $movement > 0 ? $movement : 0;
+
+                $debit_total  += $row['debit'];
+                $credit_total += $row['credit'];
+                $rows[] = $row;
+            }
+
+            $response = [
+                'status'          => 'success',
+                'data'            => $rows,
+                'account_name'    => $accountData['account_name'],
+                'opening_balance' => $opening_balance,
+                'closing_balance' => round($balance, 2),
+                'debit_total'     => round($debit_total, 2),
+                'credit_total'    => round($credit_total, 2),
+            ];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load account statement'];
+        }
+        break;
+
+    // ── TRANSFER ADD ──────────────────────────────────────────────────────────
+    case 11:
+        $from_account_id = isset($postData['from_account_id']) ? intval($postData['from_account_id']) : 0;
+        $to_account_id   = isset($postData['to_account_id'])   ? intval($postData['to_account_id'])   : 0;
+        $transfer_date   = isset($postData['transfer_date'])   ? trim($postData['transfer_date'])     : $date;
+        $transfer_number = isset($postData['transfer_number']) ? trim($postData['transfer_number'])   : '';
+        $remarks         = isset($postData['remarks'])         ? mysqli_real_escape_string($sql, trim($postData['remarks'])) : '';
+
+        if (!$permission['can_add'])               { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to transfer funds'];     break; }
+        if ($from_account_id <= 0)                 { $code = 400; $response = ['status' => 'error', 'message' => 'From account is required'];                         break; }
+        if ($to_account_id <= 0)                   { $code = 400; $response = ['status' => 'error', 'message' => 'To account is required'];                           break; }
+        if ($from_account_id == $to_account_id)    { $code = 400; $response = ['status' => 'error', 'message' => 'From account and to account must be different'];    break; }
+        if ($amount <= 0)                          { $code = 400; $response = ['status' => 'error', 'message' => 'Amount must be greater than 0'];                    break; }
+        if (!isValidDate($transfer_date))          { $code = 400; $response = ['status' => 'error', 'message' => 'Transfer date is not valid'];                       break; }
+        if ($transfer_number === '')               { $code = 400; $response = ['status' => 'error', 'message' => 'Transfer number is required'];                      break; }
+        if (mb_strlen($transfer_number) > 60)      { $code = 400; $response = ['status' => 'error', 'message' => 'Transfer number can be maximum 60 characters'];     break; }
+
+        mysqli_begin_transaction($sql);
+
+        // Lock both accounts and get current balance
+        $account_ids = [$from_account_id, $to_account_id];
+        sort($account_ids);
+        $balances = [];
+        foreach ($account_ids as $lock_id) {
+            $accountResult = dbQ($sql, "SELECT current_balance FROM tbl_finance_account WHERE id = $lock_id AND company_id = $company_id AND status = 1 AND is_deleted IN (0, 1) LIMIT 1 FOR UPDATE");
+            $accountData   = $accountResult ? mysqli_fetch_assoc($accountResult) : null;
+            if ($accountData) {
+                $balances[$lock_id] = (float)$accountData['current_balance'];
+            }
+        }
+
+        if (count($balances) != 2) {
+            mysqli_rollback($sql);
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => 'Both accounts must be active in this company'];
+            break;
+        }
+        if ($balances[$from_account_id] < $amount) {
+            mysqli_rollback($sql);
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => 'The source account does not have enough balance'];
+            break;
+        }
+
+        $transfer_number = mysqli_real_escape_string($sql, $transfer_number);
+        $from_balance    = round($balances[$from_account_id] - $amount, 2);
+        $to_balance      = round($balances[$to_account_id] + $amount, 2);
+        $new_id          = 0;
+
+        $ok = dbQ($sql, "INSERT INTO tbl_finance_transfer
+                           (company_id, transfer_number, from_account_id, to_account_id, amount,
+                            transfer_date, remarks, created_by, is_deleted)
+                         VALUES
+                           ($company_id, '$transfer_number', $from_account_id, $to_account_id, $amount,
+                            '$transfer_date', '$remarks', $employee_id, 1)");
+        if ($ok) {
+            $new_id = mysqli_insert_id($sql);
+            $ok = dbQ($sql, "UPDATE tbl_finance_account SET current_balance = $from_balance, updated_by = $employee_id WHERE id = $from_account_id AND company_id = $company_id");
+        }
+        if ($ok) {
+            $ok = dbQ($sql, "UPDATE tbl_finance_account SET current_balance = $to_balance, updated_by = $employee_id WHERE id = $to_account_id AND company_id = $company_id");
+        }
+
+        if ($ok) {
+            mysqli_commit($sql);
+            $response = ['status' => 'success', 'message' => 'Account transfer completed', 'data' => ['id' => $new_id]];
+        } else {
+            mysqli_rollback($sql);
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to complete account transfer'];
+        }
+        break;
+
+    // ── FINANCE DASHBOARD ─────────────────────────────────────────────────────
+    case 12:
+        $from_date = isset($postData['from_date']) ? trim($postData['from_date']) : date('Y-m-01');
+        $to_date   = isset($postData['to_date'])   ? trim($postData['to_date'])   : $date;
+
+        if (!isValidDate($from_date)) { $code = 400; $response = ['status' => 'error', 'message' => 'From date is not valid'];          break; }
+        if (!isValidDate($to_date))   { $code = 400; $response = ['status' => 'error', 'message' => 'To date is not valid'];            break; }
+        if ($from_date > $to_date)    { $code = 400; $response = ['status' => 'error', 'message' => 'To date must be after from date']; break; }
+
+        // Account total
+        $result       = dbQ($sql, "SELECT COUNT(*) AS account_count, COALESCE(SUM(current_balance), 0) AS account_balance
+                                   FROM tbl_finance_account
+                                   WHERE company_id = $company_id AND status = 1 AND is_deleted IN (0, 1)");
+        $accountTotal = $result ? mysqli_fetch_assoc($result) : ['account_count' => 0, 'account_balance' => 0];
+
+        // Income and expense total
+        $result = dbQ($sql, "SELECT COALESCE(SUM(CASE WHEN txn_type = 1 THEN amount ELSE 0 END), 0) AS income,
+                                    COALESCE(SUM(CASE WHEN txn_type = 2 THEN amount ELSE 0 END), 0) AS expense,
+                                    COUNT(*) AS transaction_count
+                             FROM tbl_transaction
+                             WHERE company_id = $company_id AND is_deleted IN (0, 1) AND txn_type IN (1, 2)
+                               AND txn_date BETWEEN '$from_date' AND '$to_date'");
+        if (!$result) {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to calculate finance dashboard'];
+            break;
+        }
+        $total = mysqli_fetch_assoc($result);
+
+        // Month wise income and expense
+        $monthly = [];
+        $result  = dbQ($sql, "SELECT DATE_FORMAT(txn_date, '%Y-%m') AS month,
+                                     SUM(CASE WHEN txn_type = 1 THEN amount ELSE 0 END) AS income,
+                                     SUM(CASE WHEN txn_type = 2 THEN amount ELSE 0 END) AS expense
+                              FROM tbl_transaction
+                              WHERE company_id = $company_id AND is_deleted IN (0, 1) AND txn_type IN (1, 2)
+                                AND txn_date BETWEEN '$from_date' AND '$to_date'
+                              GROUP BY DATE_FORMAT(txn_date, '%Y-%m')
+                              ORDER BY month");
+        if ($result) {
+            while ($row = mysqli_fetch_assoc($result)) {
+                $monthly[] = $row;
+            }
+        }
+
+        // Category wise expense
+        $expense_categories = [];
+        $result = dbQ($sql, "SELECT c.name, SUM(t.amount) AS amount
+                             FROM tbl_transaction t
+                             LEFT JOIN tbl_transaction_category c ON c.id = t.category_id AND c.company_id = t.company_id
+                             WHERE t.company_id = $company_id AND t.txn_type = 2 AND t.is_deleted IN (0, 1)
+                               AND t.txn_date BETWEEN '$from_date' AND '$to_date'
+                             GROUP BY c.id, c.name
+                             ORDER BY amount DESC");
+        if ($result) {
+            while ($row = mysqli_fetch_assoc($result)) {
+                $expense_categories[] = $row;
+            }
+        }
+
+        // Active accounts
+        $accounts = [];
+        $result   = dbQ($sql, "SELECT id, account_name, account_type, current_balance
+                               FROM tbl_finance_account
+                               WHERE company_id = $company_id AND status = 1 AND is_deleted IN (0, 1)
+                               ORDER BY account_name");
+        if ($result) {
+            while ($row = mysqli_fetch_assoc($result)) {
+                $accounts[] = $row;
+            }
+        }
+
+        $response = [
+            'status' => 'success',
+            'data'   => [
+                'account_count'      => (int)$accountTotal['account_count'],
+                'account_balance'    => (float)$accountTotal['account_balance'],
+                'income'             => (float)$total['income'],
+                'expense'            => (float)$total['expense'],
+                'net'                => (float)$total['income'] - (float)$total['expense'],
+                'transaction_count'  => (int)$total['transaction_count'],
+                'monthly'            => $monthly,
+                'expense_categories' => $expense_categories,
+                'accounts'           => $accounts,
+            ],
+        ];
+        break;
+
+    // ── TRANSFER LIST ─────────────────────────────────────────────────────────
+    case 13:
+        $result = dbQ($sql, "SELECT t.id, t.transfer_number, t.from_account_id, t.to_account_id, t.amount, t.transfer_date, t.remarks, t.created_at,
+                                    a.account_name AS from_account_name, b.account_name AS to_account_name
+                             FROM tbl_finance_transfer t
+                             JOIN tbl_finance_account a ON a.id = t.from_account_id AND a.company_id = t.company_id
+                             JOIN tbl_finance_account b ON b.id = t.to_account_id AND b.company_id = t.company_id
+                             WHERE t.company_id = $company_id AND t.is_deleted IN (0, 1)
+                             ORDER BY t.transfer_date DESC, t.id DESC");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            $response = ['status' => 'success', 'data' => $rows, 'total' => count($rows)];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load transfers'];
+        }
+        break;
+
+    // ── TRANSFER DELETE (soft) and reverse balance ────────────────────────────
+    case 14:
+        if ($transfer_id <= 0)          { $code = 400; $response = ['status' => 'error', 'message' => 'Transfer ID is required'];                        break; }
+        if (!$permission['can_delete']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to delete transfers']; break; }
+
+        mysqli_begin_transaction($sql);
+
+        $oldResult = dbQ($sql, "SELECT from_account_id, to_account_id, amount FROM tbl_finance_transfer WHERE id = $transfer_id AND company_id = $company_id AND is_deleted IN (0, 1) LIMIT 1 FOR UPDATE");
+        $oldData   = $oldResult ? mysqli_fetch_assoc($oldResult) : null;
+        if (!$oldData) {
+            mysqli_rollback($sql);
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Transfer not found'];
+            break;
+        }
+
+        $from_account_id = (int)$oldData['from_account_id'];
+        $to_account_id   = (int)$oldData['to_account_id'];
+        $old_amount      = (float)$oldData['amount'];
+
+        $fromUpdate     = dbQ($sql, "UPDATE tbl_finance_account SET current_balance = current_balance + $old_amount, updated_by = $employee_id WHERE id = $from_account_id AND company_id = $company_id");
+        $toUpdate       = dbQ($sql, "UPDATE tbl_finance_account SET current_balance = current_balance - $old_amount, updated_by = $employee_id WHERE id = $to_account_id AND company_id = $company_id");
+        $transferDelete = dbQ($sql, "UPDATE tbl_finance_transfer SET is_deleted = 2 WHERE id = $transfer_id AND company_id = $company_id");
+
+        if ($fromUpdate && $toUpdate && $transferDelete) {
+            mysqli_commit($sql);
+            $response = ['status' => 'success', 'message' => 'Transfer deleted and balances reversed'];
+        } else {
+            mysqli_rollback($sql);
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to reverse transfer'];
+        }
+        break;
+
+    default:
+        $code     = 400;
+        $response = ['status' => 'error', 'message' => 'Unsupported finance request type'];
+        logError('finance', "Invalid request type: $type");
+}
+
+sendResponse('finance', $response, $code);
 ?>

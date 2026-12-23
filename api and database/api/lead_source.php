@@ -1,22 +1,146 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
-function leadSourceRespond($data, $code = 200) { http_response_code($code); logResponse('lead_source', $data); echo json_encode($data, JSON_UNESCAPED_UNICODE); mysqli_close($GLOBALS['sql']); exit; }
-function leadSourceInt($value) { return filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0; }
-$post = json_decode(file_get_contents('php://input'), true); logRequest('lead_source', is_array($post) ? $post : []);
-if (!is_array($post)) leadSourceRespond(['status'=>'error','message'=>'JSON object required'], 400);
-$type=(int)($post['type']??0); $companyId=leadSourceInt($post['company_id']??null); $actorId=leadSourceInt($post['employee_id']??null); $id=leadSourceInt($post['id']??null);
-if (!$companyId || !$actorId) leadSourceRespond(['status'=>'error','message'=>'Valid employee and company session required'],401);
-$actorQuery=mysqli_query($sql,"SELECT e.id,e.role_id,e.is_owner FROM tbl_employee e JOIN tbl_company c ON c.id=e.company_id WHERE e.id=$actorId AND e.company_id=$companyId AND e.status=1 AND e.is_deleted=1 AND c.status=1 AND c.is_deleted=1 LIMIT 1");
-$actor=$actorQuery?mysqli_fetch_assoc($actorQuery):null; if(!$actor) leadSourceRespond(['status'=>'error','message'=>'Employee or company is inactive. Sign in again.'],401);
-$roleId=(int)$actor['role_id']; $owner=(int)$actor['is_owner']===1;
-$permQuery=mysqli_query($sql,"SELECT can_view,can_add,can_edit,can_delete FROM tbl_role_permission WHERE role_id=$roleId AND module='lead_sources' LIMIT 1"); $perm=$permQuery?mysqli_fetch_assoc($permQuery):null;
-$canView=$owner||(int)($perm['can_view']??0)===1; $canAdd=$owner||(int)($perm['can_add']??0)===1; $canEdit=$owner||(int)($perm['can_edit']??0)===1; $canDelete=$owner||(int)($perm['can_delete']??0)===1;
-if($type===3){ if(!$canView) leadSourceRespond(['status'=>'error','message'=>'You do not have permission to view lead sources'],403); $result=mysqli_query($sql,"SELECT id,company_id,name,status,created_at,updated_at FROM tbl_lead_source WHERE (company_id=$companyId OR company_id IS NULL) AND is_deleted IN (0,1) ORDER BY company_id IS NULL,name"); if(!$result){logError('lead_source',mysqli_error($sql));leadSourceRespond(['status'=>'error','message'=>'Unable to load sources'],500);} $rows=[];while($row=mysqli_fetch_assoc($result))$rows[]=$row;leadSourceRespond(['status'=>'success','data'=>$rows,'total'=>count($rows),'can_add'=>$canAdd,'can_edit'=>$canEdit,'can_delete'=>$canDelete]); }
-if($type===4){if(!$id)leadSourceRespond(['status'=>'error','message'=>'Valid source id required'],400);if(!$canDelete)leadSourceRespond(['status'=>'error','message'=>'You do not have permission to delete sources'],403);$stmt=mysqli_prepare($sql,'UPDATE tbl_lead_source SET is_deleted=2,updated_by=? WHERE id=? AND company_id=? AND is_deleted IN (0,1)');mysqli_stmt_bind_param($stmt,'iii',$actorId,$id,$companyId);if(!mysqli_stmt_execute($stmt)){logError('lead_source',mysqli_stmt_error($stmt));leadSourceRespond(['status'=>'error','message'=>'Unable to delete source'],500);}if(!mysqli_stmt_affected_rows($stmt))leadSourceRespond(['status'=>'error','message'=>'Company source not found'],404);leadSourceRespond(['status'=>'success','message'=>'Source deleted']);}
-if($type!==1&&$type!==2)leadSourceRespond(['status'=>'error','message'=>'type must be 1 add, 2 update, 3 list, or 4 delete'],400);
-if($type===1&&!$canAdd)leadSourceRespond(['status'=>'error','message'=>'You do not have permission to add sources'],403);if($type===2&&(!$canEdit||!$id))leadSourceRespond(['status'=>'error','message'=>'Valid source id and edit permission required'],403);
-$name=trim((string)($post['name']??''));$status=(int)($post['status']??1);if($name===''||mb_strlen($name)>60||!in_array($status,[1,2],true))leadSourceRespond(['status'=>'error','message'=>'Source name (up to 60 characters) and valid status are required'],400);
-$name=mysqli_real_escape_string($sql,$name);$dupe=mysqli_query($sql,"SELECT id FROM tbl_lead_source WHERE company_id=$companyId AND name='$name' AND is_deleted IN (0,1) AND id<>$id LIMIT 1");if($dupe&&mysqli_num_rows($dupe))leadSourceRespond(['status'=>'error','message'=>'A source with this name already exists'],409);
-if($type===1){if(!mysqli_query($sql,"INSERT INTO tbl_lead_source(company_id,name,status,created_by,is_deleted) VALUES($companyId,'$name',$status,$actorId,1)")){logError('lead_source',mysqli_error($sql));leadSourceRespond(['status'=>'error','message'=>'Unable to add source'],500);}leadSourceRespond(['status'=>'success','message'=>'Source added','data'=>['id'=>mysqli_insert_id($sql)]]);}
-$stmt=mysqli_prepare($sql,'UPDATE tbl_lead_source SET name=?,status=?,updated_by=? WHERE id=? AND company_id=? AND is_deleted IN (0,1)');mysqli_stmt_bind_param($stmt,'siiii',$name,$status,$actorId,$id,$companyId);if(!mysqli_stmt_execute($stmt)){logError('lead_source',mysqli_stmt_error($stmt));leadSourceRespond(['status'=>'error','message'=>'Unable to update source'],500);}if(!mysqli_stmt_affected_rows($stmt)){$check=mysqli_query($sql,"SELECT id FROM tbl_lead_source WHERE id=$id AND company_id=$companyId AND is_deleted IN (0,1)");if(!$check||!mysqli_num_rows($check))leadSourceRespond(['status'=>'error','message'=>'Company source not found'],404);}leadSourceRespond(['status'=>'success','message'=>'Source updated']);
+// v1_api/lead_source.php
+require_once 'dbconnection.php';
+
+$postData = json_decode(file_get_contents('php://input'), true);
+logRequest('lead_source', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('lead_source', ['status' => 'error', 'message' => 'No data received'], 400);
+}
+
+$bad_field = checkInput($postData);
+if ($bad_field != '') {
+    sendResponse('lead_source', ['status' => 'error', 'message' => "Script or query is not allowed in $bad_field"], 400);
+}
+
+$type        = isset($postData['type'])        ? intval($postData['type'])        : 0;
+$company_id  = isset($postData['company_id'])  ? intval($postData['company_id'])  : 0;
+$employee_id = isset($postData['employee_id']) ? intval($postData['employee_id']) : 0;
+$id          = isset($postData['id'])          ? intval($postData['id'])          : 0;
+$name        = isset($postData['name'])        ? trim($postData['name'])          : '';
+$status      = isset($postData['status'])      ? intval($postData['status'])      : 1;
+
+if ($company_id <= 0)  { sendResponse('lead_source', ['status' => 'error', 'message' => 'Company ID is required'], 401); }
+if ($employee_id <= 0) { sendResponse('lead_source', ['status' => 'error', 'message' => 'Employee ID is required'], 401); }
+
+$employee = getActiveEmployee($sql, $company_id, $employee_id);
+if (!$employee) {
+    sendResponse('lead_source', ['status' => 'error', 'message' => 'Employee or company is inactive. Sign in again.'], 401);
+}
+
+$permission = getPermission($sql, $employee, 'lead_sources');
+
+$code     = 200;
+$response = ['status' => 'error', 'message' => 'Invalid request'];
+
+switch ($type) {
+    // ── ADD / UPDATE ──────────────────────────────────────────────────────────
+    case 1:
+    case 2:
+        if ($type == 1 && !$permission['can_add'])  { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to add sources'];  break; }
+        if ($type == 2 && !$permission['can_edit']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to edit sources']; break; }
+        if ($type == 2 && $id <= 0)                 { $code = 400; $response = ['status' => 'error', 'message' => 'Source ID is required'];                      break; }
+        if ($name === '')                           { $code = 400; $response = ['status' => 'error', 'message' => 'Source name is required'];                    break; }
+        if (mb_strlen($name) > 60)                  { $code = 400; $response = ['status' => 'error', 'message' => 'Source name can be maximum 60 characters'];   break; }
+        if ($status != 1 && $status != 2)           { $code = 400; $response = ['status' => 'error', 'message' => 'Status is not valid'];                        break; }
+
+        $name = mysqli_real_escape_string($sql, $name);
+
+        $duplicateResult = dbQ($sql, "SELECT id FROM tbl_lead_source WHERE company_id = $company_id AND name = '$name' AND is_deleted IN (0, 1) AND id <> $id LIMIT 1");
+        if ($duplicateResult && mysqli_num_rows($duplicateResult) > 0) {
+            $code     = 409;
+            $response = ['status' => 'error', 'message' => 'A source with this name already exists'];
+            break;
+        }
+
+        if ($type == 1) {
+            $query = "INSERT INTO tbl_lead_source
+                        (company_id, name, status, created_by, is_deleted)
+                      VALUES
+                        ($company_id, '$name', $status, $employee_id, 1)";
+
+            if (dbQ($sql, $query)) {
+                $response = ['status' => 'success', 'message' => 'Source added', 'data' => ['id' => mysqli_insert_id($sql)]];
+            } else {
+                $code     = 500;
+                $response = ['status' => 'error', 'message' => 'Unable to add source'];
+            }
+            break;
+        }
+
+        $checkResult = dbQ($sql, "SELECT id FROM tbl_lead_source WHERE id = $id AND company_id = $company_id AND is_deleted IN (0, 1)");
+        if (!$checkResult || mysqli_num_rows($checkResult) == 0) {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Company source not found'];
+            break;
+        }
+
+        $query = "UPDATE tbl_lead_source
+                  SET name       = '$name',
+                      status     = $status,
+                      updated_by = $employee_id
+                  WHERE id = $id AND company_id = $company_id AND is_deleted IN (0, 1)";
+
+        if (dbQ($sql, $query)) {
+            $response = ['status' => 'success', 'message' => 'Source updated'];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to update source'];
+        }
+        break;
+
+    // ── SELECT ALL ────────────────────────────────────────────────────────────
+    case 3:
+        if (!$permission['can_view']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to view lead sources']; break; }
+
+        $result = dbQ($sql, "SELECT id, company_id, name, status, created_at, updated_at
+                             FROM tbl_lead_source
+                             WHERE (company_id = $company_id OR company_id IS NULL) AND is_deleted IN (0, 1)
+                             ORDER BY company_id IS NULL, name");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            $response = [
+                'status'     => 'success',
+                'data'       => $rows,
+                'total'      => count($rows),
+                'can_add'    => $permission['can_add'],
+                'can_edit'   => $permission['can_edit'],
+                'can_delete' => $permission['can_delete'],
+            ];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load sources'];
+        }
+        break;
+
+    // ── DELETE (soft) ─────────────────────────────────────────────────────────
+    case 4:
+        if ($id <= 0)                   { $code = 400; $response = ['status' => 'error', 'message' => 'Source ID is required'];                        break; }
+        if (!$permission['can_delete']) { $code = 403; $response = ['status' => 'error', 'message' => 'You do not have permission to delete sources']; break; }
+
+        $result = dbQ($sql, "UPDATE tbl_lead_source SET is_deleted = 2, updated_by = $employee_id WHERE id = $id AND company_id = $company_id AND is_deleted IN (0, 1)");
+
+        if (!$result) {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to delete source'];
+        } elseif (mysqli_affected_rows($sql) == 0) {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Company source not found'];
+        } else {
+            $response = ['status' => 'success', 'message' => 'Source deleted'];
+        }
+        break;
+
+    default:
+        $code     = 400;
+        $response = ['status' => 'error', 'message' => 'Invalid request type'];
+        logError('lead_source', "Invalid request type: $type");
+}
+
+sendResponse('lead_source', $response, $code);
 ?>

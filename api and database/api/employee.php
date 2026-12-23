@@ -1,21 +1,365 @@
 <?php
-require_once __DIR__ . '/dbconnection.php';
-function employeeRespond($data,$code=200){http_response_code($code);logResponse('employee',$data);echo json_encode($data,JSON_UNESCAPED_UNICODE);mysqli_close($GLOBALS['sql']);exit;}
-function employeeId($v){return(is_int($v)||(is_string($v)&&ctype_digit($v)))&&(int)$v>0?(int)$v:0;}
-function employeeSavePagePermissions($employeeId,$companyId,$values){global $sql;$allowed=[];$q=mysqli_query($sql,"SELECT page_key FROM tbl_company_page_permission WHERE company_id=$companyId AND is_deleted=1");if(!$q)return false;while($r=mysqli_fetch_assoc($q))$allowed[(string)$r['page_key']]=true;$selected=[];foreach((array)$values as $value){$key=(string)$value;if(!isset($allowed[$key]))return false;$selected[$key]=true;}if(!mysqli_query($sql,"DELETE FROM tbl_employee_permission WHERE employee_id=$employeeId AND module LIKE '/%'"))return false;foreach(array_keys($selected) as $key){$safe=mysqli_real_escape_string($sql,$key);if(!mysqli_query($sql,"INSERT INTO tbl_employee_permission(employee_id,module,can_view) VALUES($employeeId,'$safe',1)"))return false;}return true;}
-$post=json_decode(file_get_contents('php://input'),true);logRequest('employee',is_array($post)?$post:[]);if(!is_array($post))employeeRespond(['status'=>'error','message'=>'JSON object required'],400);
-$type=(int)($post['type']??0);$id=employeeId($post['id']??null);$companyId=employeeId($post['company_id']??null);
-if($type===3){$where='e.is_deleted=1';if($companyId)$where.=' AND e.company_id='.$companyId;$r=mysqli_query($sql,'SELECT e.id,e.company_id,e.role_id,r.name AS role_name,e.reporting_to,m.full_name AS reporting_manager_name,e.is_owner,e.full_name,e.mobile,e.email,e.must_change_password,e.mobile_verified_at,e.photo,e.gender,e.dob,e.address,e.work_location,e.designation,e.department,e.joining_date,e.leaving_date,e.salary,e.pf_no,e.uan_no,e.esi_no,e.commission_pct,e.aadhaar_no,e.pan_no,e.bank_name,e.bank_account_no,e.bank_ifsc,e.last_login_at,e.status,e.created_by,e.updated_by,e.created_at,e.updated_at,e.is_deleted FROM tbl_employee e LEFT JOIN tbl_role r ON r.id=e.role_id LEFT JOIN tbl_employee m ON m.id=e.reporting_to WHERE '.$where.' ORDER BY e.full_name');if(!$r){logError('employee',mysqli_error($sql));employeeRespond(['status'=>'error','message'=>'Unable to fetch employees'],500);}$rows=[];while($row=mysqli_fetch_assoc($r))$rows[]=$row;employeeRespond(['status'=>'success','data'=>$rows,'total'=>count($rows)]);}
-if($type===4){if(!$id||!$companyId)employeeRespond(['status'=>'error','message'=>'Valid employee id and company_id required'],400);$q="UPDATE tbl_employee SET is_deleted=2,updated_at=NOW() WHERE id=$id AND company_id=$companyId AND is_owner=0 AND is_deleted=1";if(!mysqli_query($sql,$q)){logError('employee',mysqli_error($sql));employeeRespond(['status'=>'error','message'=>'Unable to delete employee'],500);}if(!mysqli_affected_rows($sql))employeeRespond(['status'=>'error','message'=>'Employee not found or company owner cannot be deleted'],404);employeeRespond(['status'=>'success','message'=>'Employee soft deleted']);}
-if($type===5){if(!$companyId)employeeRespond(['status'=>'error','message'=>'Valid company_id required'],400);$company=mysqli_query($sql,"SELECT id FROM tbl_company WHERE id=$companyId AND status=1 AND is_deleted=1");if(!$company||!mysqli_num_rows($company))employeeRespond(['status'=>'error','message'=>'Active company not found'],403);$allowed=[];$r=mysqli_query($sql,"SELECT page_key,page_label FROM tbl_company_page_permission WHERE company_id=$companyId AND is_deleted=1 ORDER BY id");if(!$r){logError('employee',mysqli_error($sql));employeeRespond(['status'=>'error','message'=>'Unable to load company page permissions'],500);}while($row=mysqli_fetch_assoc($r))$allowed[]=$row;if($id){$emp=mysqli_query($sql,"SELECT id FROM tbl_employee WHERE id=$id AND company_id=$companyId AND is_deleted=1 LIMIT 1");if(!$emp||!mysqli_num_rows($emp))employeeRespond(['status'=>'error','message'=>'Employee not found'],404);$grants=[];$r=mysqli_query($sql,"SELECT module FROM tbl_employee_permission WHERE employee_id=$id AND can_view=1 AND module LIKE '/%' ORDER BY module");if($r)while($row=mysqli_fetch_assoc($r))$grants[]=$row['module'];}else{$grants=[];}employeeRespond(['status'=>'success','data'=>['company_pages'=>$allowed,'employee_pages'=>$grants]]);}
-if($type===6){if(!$companyId)employeeRespond(['status'=>'error','message'=>'Valid company_id required'],400);$r=mysqli_query($sql,"SELECT id,name,level FROM tbl_role WHERE (company_id=$companyId OR company_id IS NULL) AND status=1 AND is_deleted IN (0,1) ORDER BY level,name");if(!$r){logError('employee',mysqli_error($sql));employeeRespond(['status'=>'error','message'=>'Unable to load employee roles'],500);}$rows=[];while($row=mysqli_fetch_assoc($r))$rows[]=$row;employeeRespond(['status'=>'success','data'=>$rows]);}
-if($type!==1&&$type!==2)employeeRespond(['status'=>'error','message'=>'type must be 1 create, 2 update, 3 list, or 4 delete'],400);
-$name=trim((string)($post['full_name']??''));$mobile=trim((string)($post['mobile']??''));$roleId=employeeId($post['role_id']??null);$status=(int)($post['status']??1);$email=trim((string)($post['email']??''));if(!$companyId||$name===''||strlen($name)>150||!preg_match('/^[0-9]{10}$/',$mobile)||!$roleId||!in_array($status,[1,2],true)||($email!==''&&!filter_var($email,FILTER_VALIDATE_EMAIL)))employeeRespond(['status'=>'error','message'=>'Valid company_id, role_id, full_name, mobile, email, and status are required'],400);
-$company=mysqli_query($sql,"SELECT id,status,is_deleted FROM tbl_company WHERE id=$companyId");$c=$company?mysqli_fetch_assoc($company):null;if(!$c||(int)$c['is_deleted']!==1||(int)$c['status']!==1)employeeRespond(['status'=>'error','message'=>'Active company not found'],400);$role=mysqli_query($sql,"SELECT id FROM tbl_role WHERE id=$roleId AND (company_id=$companyId OR company_id IS NULL) AND status=1 AND is_deleted IN (0,1)");if(!$role||!mysqli_num_rows($role))employeeRespond(['status'=>'error','message'=>'Active role not found for company'],400);
-$reportingTo=employeeId($post['reporting_to']??null);if($reportingTo){if($reportingTo===$id)employeeRespond(['status'=>'error','message'=>'An employee cannot report to themselves'],400);$manager=mysqli_query($sql,"SELECT id FROM tbl_employee WHERE id=$reportingTo AND company_id=$companyId AND is_deleted=1 LIMIT 1");if(!$manager||!mysqli_num_rows($manager))employeeRespond(['status'=>'error','message'=>'Reporting manager must be an employee in this company'],400);}
-$name=mysqli_real_escape_string($sql,$name);$mobile=mysqli_real_escape_string($sql,$mobile);$email=$email===''?'NULL':"'".mysqli_real_escape_string($sql,$email)."'";$designation=mysqli_real_escape_string($sql,trim((string)($post['designation']??'')));$department=trim((string)($post['department']??''));$workLocation=trim((string)($post['work_location']??''));$salary=trim((string)($post['salary']??''));$pf=trim((string)($post['pf_no']??''));$uan=trim((string)($post['uan_no']??''));$esi=trim((string)($post['esi_no']??''));$joining=trim((string)($post['joining_date']??''));$pan=trim((string)($post['pan_no']??''));$bank=trim((string)($post['bank_name']??''));$account=trim((string)($post['bank_account_no']??''));foreach([$salary] as $n)if($n!==''&&(!is_numeric($n)||(float)$n<0))employeeRespond(['status'=>'error','message'=>'Salary must be a non-negative amount'],400);if($joining!==''&&!preg_match('/^\d{4}-\d{2}-\d{2}$/',$joining))employeeRespond(['status'=>'error','message'=>'Joining date must be YYYY-MM-DD'],400);$val=fn($v)=>$v===''?'NULL':"'".mysqli_real_escape_string($sql,$v)."'";$salarySql=$salary===''?'NULL':(string)(float)$salary;$departmentSql=$val($department);$locationSql=$val($workLocation);$pfSql=$val($pf);$uanSql=$val($uan);$esiSql=$val($esi);$joiningSql=$val($joining);$panSql=$val($pan);$bankSql=$val($bank);$accountSql=$val($account);$createdBy=employeeId($post['created_by']??null);$updatedBy=employeeId($post['updated_by']??null);$managerSql=$reportingTo?:'NULL';
-if($type===1){$password=(string)($post['password']??'');if(strlen($password)<4)employeeRespond(['status'=>'error','message'=>'Password must be at least 4 characters'],400);$hash=mysqli_real_escape_string($sql,md5($password));$q="INSERT INTO tbl_employee(company_id,role_id,reporting_to,full_name,mobile,email,password_hash,must_change_password,designation,department,work_location,joining_date,salary,pf_no,uan_no,esi_no,pan_no,bank_name,bank_account_no,status,created_by) VALUES($companyId,$roleId,$managerSql,'$name','$mobile',$email,'$hash',1,'$designation',$departmentSql,$locationSql,$joiningSql,$salarySql,$pfSql,$uanSql,$esiSql,$panSql,$bankSql,$accountSql,$status,".($createdBy?:'NULL').')';}else{if(!$id)employeeRespond(['status'=>'error','message'=>'Valid id required'],400);$q="UPDATE tbl_employee SET role_id=$roleId,reporting_to=$managerSql,full_name='$name',mobile='$mobile',email=$email,designation='$designation',department=$departmentSql,work_location=$locationSql,joining_date=$joiningSql,salary=$salarySql,pf_no=$pfSql,uan_no=$uanSql,esi_no=$esiSql,pan_no=$panSql,bank_name=$bankSql,bank_account_no=$accountSql,status=$status,updated_at=NOW()".($updatedBy?',updated_by='.$updatedBy:'')." WHERE id=$id AND company_id=$companyId AND is_deleted=1";}
-mysqli_begin_transaction($sql);if(!mysqli_query($sql,$q)){$e=mysqli_errno($sql);mysqli_rollback($sql);logError('employee',mysqli_error($sql));employeeRespond(['status'=>'error','message'=>$e===1062?'Mobile number already exists':'Unable to save employee'],$e===1062?409:500);}$savedId=$type===1?mysqli_insert_id($sql):$id;if(!employeeSavePagePermissions($savedId,$companyId,$post['page_permissions']??[])){mysqli_rollback($sql);employeeRespond(['status'=>'error','message'=>'Choose employee pages that are enabled for this company'],400);}mysqli_commit($sql);employeeRespond(['status'=>'success','message'=>$type===1?'Employee created':'Employee updated','data'=>['id'=>$savedId]]);
+// v1_api/employee.php
+require_once 'dbconnection.php';
+
+// Save page permission of employee. Return error message, or '' when saved
+function employeeSavePagePermissions($employee_id, $company_id, $page_permissions, $page_actions = []) {
+    global $sql;
+
+    // Pages which are enabled for this company
+    $result = dbQ($sql, "SELECT page_key FROM tbl_company_page_permission WHERE company_id = $company_id AND is_deleted = 1");
+    if (!$result) {
+        return 'Unable to save employee pages';
+    }
+
+    $company_pages = [];
+    while ($row = mysqli_fetch_assoc($result)) {
+        $company_pages[] = (string)$row['page_key'];
+    }
+
+    $page_permissions = array_unique((array)$page_permissions, SORT_REGULAR);
+    foreach ($page_permissions as $page_key) {
+        if (!in_array($page_key, $company_pages, true)) {
+            return 'Choose employee pages that are enabled for this company';
+        }
+    }
+
+    if (!dbQ($sql, "DELETE FROM tbl_employee_permission WHERE employee_id = $employee_id AND module LIKE '/%'")) {
+        return 'Unable to save employee pages';
+    }
+
+    foreach ($page_permissions as $page_key) {
+        $actions  = (isset($page_actions[$page_key]) && is_array($page_actions[$page_key])) ? $page_actions[$page_key] : [];
+        $can_add    = !empty($actions['add'])    ? 1 : 0;
+        $can_edit   = !empty($actions['edit'])   ? 1 : 0;
+        $can_delete = !empty($actions['delete']) ? 1 : 0;
+        $page_key = mysqli_real_escape_string($sql, $page_key);
+        if (!dbQ($sql, "INSERT INTO tbl_employee_permission (employee_id, module, can_view, can_add, can_edit, can_delete) VALUES ($employee_id, '$page_key', 1, $can_add, $can_edit, $can_delete)")) {
+            return 'Unable to save employee pages';
+        }
+    }
+
+    return '';
+}
+
+// Empty value is saved as NULL
+function employeeValue($value) {
+    global $sql;
+    return $value === '' ? 'NULL' : "'" . mysqli_real_escape_string($sql, $value) . "'";
+}
+
+$postData = json_decode(file_get_contents('php://input'), true);
+logRequest('employee', is_array($postData) ? $postData : []);
+
+if (empty($postData) || !is_array($postData)) {
+    sendResponse('employee', ['status' => 'error', 'message' => 'No data received'], 400);
+}
+
+$bad_field = checkInput($postData);
+if ($bad_field != '') {
+    sendResponse('employee', ['status' => 'error', 'message' => "Script or query is not allowed in $bad_field"], 400);
+}
+
+$type             = isset($postData['type'])             ? intval($postData['type'])           : 0;
+$id               = isset($postData['id'])               ? intval($postData['id'])             : 0;
+$company_id       = isset($postData['company_id'])       ? intval($postData['company_id'])     : 0;
+$role_id          = isset($postData['role_id'])          ? intval($postData['role_id'])        : 0;
+$reporting_to     = isset($postData['reporting_to'])     ? intval($postData['reporting_to'])   : 0;
+$full_name        = isset($postData['full_name'])        ? trim($postData['full_name'])        : '';
+$mobile           = isset($postData['mobile'])           ? trim($postData['mobile'])           : '';
+$email            = isset($postData['email'])            ? trim($postData['email'])            : '';
+$password         = isset($postData['password'])         ? (string)$postData['password']       : '';
+$designation      = isset($postData['designation'])      ? trim($postData['designation'])      : '';
+$department       = isset($postData['department'])       ? trim($postData['department'])       : '';
+$work_location    = isset($postData['work_location'])    ? trim($postData['work_location'])    : '';
+$joining_date     = isset($postData['joining_date'])     ? trim($postData['joining_date'])     : '';
+$salary           = isset($postData['salary'])           ? trim($postData['salary'])           : '';
+$pf_no            = isset($postData['pf_no'])            ? trim($postData['pf_no'])            : '';
+$uan_no           = isset($postData['uan_no'])           ? trim($postData['uan_no'])           : '';
+$esi_no           = isset($postData['esi_no'])           ? trim($postData['esi_no'])           : '';
+$pan_no           = isset($postData['pan_no'])           ? trim($postData['pan_no'])           : '';
+$bank_name        = isset($postData['bank_name'])        ? trim($postData['bank_name'])        : '';
+$bank_account_no  = isset($postData['bank_account_no'])  ? trim($postData['bank_account_no'])  : '';
+$status           = isset($postData['status'])           ? intval($postData['status'])         : 1;
+$created_by       = isset($postData['created_by'])       ? intval($postData['created_by'])     : 0;
+$updated_by       = isset($postData['updated_by'])       ? intval($postData['updated_by'])     : 0;
+$page_permissions = isset($postData['page_permissions']) ? $postData['page_permissions']       : [];
+$page_actions     = isset($postData['page_actions'])     ? (array)$postData['page_actions']  : [];
+
+$code     = 200;
+$response = ['status' => 'error', 'message' => 'Invalid request'];
+
+requirePageAction($sql, 'employee', $postData, $type, ['/employees']);
+
+switch ($type) {
+    // ── ADD / UPDATE ──────────────────────────────────────────────────────────
+    case 1:
+    case 2:
+        if ($type == 2 && $id <= 0)                { $code = 400; $response = ['status' => 'error', 'message' => 'Employee ID is required'];                      break; }
+        if ($company_id <= 0)                      { $code = 400; $response = ['status' => 'error', 'message' => 'Company ID is required'];                       break; }
+        if ($full_name === '')                     { $code = 400; $response = ['status' => 'error', 'message' => 'Employee name is required'];                    break; }
+        if (mb_strlen($full_name) > 150)           { $code = 400; $response = ['status' => 'error', 'message' => 'Employee name can be maximum 150 characters']; break; }
+        if ($mobile === '')                        { $code = 400; $response = ['status' => 'error', 'message' => 'Mobile number is required'];                    break; }
+        if (!preg_match('/^[0-9]{10}$/', $mobile)) { $code = 400; $response = ['status' => 'error', 'message' => 'Mobile number must be 10 digits'];              break; }
+        if ($role_id <= 0)                         { $code = 400; $response = ['status' => 'error', 'message' => 'Role is required'];                             break; }
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) { $code = 400; $response = ['status' => 'error', 'message' => 'Email is not valid'];     break; }
+        if ($status != 1 && $status != 2)          { $code = 400; $response = ['status' => 'error', 'message' => 'Status is not valid'];                          break; }
+        if ($salary !== '' && (!is_numeric($salary) || $salary < 0))                         { $code = 400; $response = ['status' => 'error', 'message' => 'Salary must be a non-negative amount']; break; }
+        if ($joining_date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $joining_date))     { $code = 400; $response = ['status' => 'error', 'message' => 'Joining date must be YYYY-MM-DD'];     break; }
+        if ($type == 1 && $password === '')        { $code = 400; $response = ['status' => 'error', 'message' => 'Password is required'];                         break; }
+        if ($type == 1 && strlen($password) < 4)   { $code = 400; $response = ['status' => 'error', 'message' => 'Password must be at least 4 characters'];       break; }
+
+        $companyResult = dbQ($sql, "SELECT id FROM tbl_company WHERE id = $company_id AND status = 1 AND is_deleted = 1");
+        if (!$companyResult || mysqli_num_rows($companyResult) == 0) {
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => 'Active company not found'];
+            break;
+        }
+
+        $roleResult = dbQ($sql, "SELECT id FROM tbl_role WHERE id = $role_id AND (company_id = $company_id OR company_id IS NULL) AND status = 1 AND is_deleted IN (0, 1)");
+        if (!$roleResult || mysqli_num_rows($roleResult) == 0) {
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => 'Active role not found for company'];
+            break;
+        }
+
+        if ($reporting_to > 0) {
+            if ($reporting_to == $id) {
+                $code     = 400;
+                $response = ['status' => 'error', 'message' => 'An employee cannot report to themselves'];
+                break;
+            }
+
+            $managerResult = dbQ($sql, "SELECT id FROM tbl_employee WHERE id = $reporting_to AND company_id = $company_id AND is_deleted = 1 LIMIT 1");
+            if (!$managerResult || mysqli_num_rows($managerResult) == 0) {
+                $code     = 400;
+                $response = ['status' => 'error', 'message' => 'Reporting manager must be an employee in this company'];
+                break;
+            }
+        }
+
+        if ($type == 2) {
+            $checkResult = dbQ($sql, "SELECT id FROM tbl_employee WHERE id = $id AND company_id = $company_id AND is_deleted = 1 LIMIT 1");
+            if (!$checkResult || mysqli_num_rows($checkResult) == 0) {
+                $code     = 404;
+                $response = ['status' => 'error', 'message' => 'Employee not found'];
+                break;
+            }
+        }
+
+        // PAN and bank account will not show in log
+        logHide(mysqli_real_escape_string($sql, $pan_no));
+        logHide(mysqli_real_escape_string($sql, $bank_account_no));
+
+        $full_name        = mysqli_real_escape_string($sql, $full_name);
+        $designation      = mysqli_real_escape_string($sql, $designation);
+        $email            = employeeValue($email);
+        $department       = employeeValue($department);
+        $work_location    = employeeValue($work_location);
+        $joining_date     = employeeValue($joining_date);
+        $pf_no            = employeeValue($pf_no);
+        $uan_no           = employeeValue($uan_no);
+        $esi_no           = employeeValue($esi_no);
+        $pan_no           = employeeValue($pan_no);
+        $bank_name        = employeeValue($bank_name);
+        $bank_account_no  = employeeValue($bank_account_no);
+        $salary           = $salary === ''    ? 'NULL' : floatval($salary);
+        $reporting_to     = $reporting_to > 0 ? $reporting_to : 'NULL';
+
+        if ($type == 1) {
+            $created_value = $created_by > 0 ? $created_by : 'NULL';
+            $password_hash = md5($password);
+            logHide($password_hash);
+
+            $query = "INSERT INTO tbl_employee
+                        (company_id, role_id, reporting_to, full_name, mobile, email,
+                         password_hash, must_change_password, designation, department, work_location,
+                         joining_date, salary, pf_no, uan_no, esi_no, pan_no,
+                         bank_name, bank_account_no, status, created_by)
+                      VALUES
+                        ($company_id, $role_id, $reporting_to, '$full_name', '$mobile', $email,
+                         '$password_hash', 1, '$designation', $department, $work_location,
+                         $joining_date, $salary, $pf_no, $uan_no, $esi_no, $pan_no,
+                         $bank_name, $bank_account_no, $status, $created_value)";
+        } else {
+            $updated_clause = $updated_by > 0 ? ", updated_by = $updated_by" : '';
+
+            $query = "UPDATE tbl_employee
+                      SET role_id         = $role_id,
+                          reporting_to    = $reporting_to,
+                          full_name       = '$full_name',
+                          mobile          = '$mobile',
+                          email           = $email,
+                          designation     = '$designation',
+                          department      = $department,
+                          work_location   = $work_location,
+                          joining_date    = $joining_date,
+                          salary          = $salary,
+                          pf_no           = $pf_no,
+                          uan_no          = $uan_no,
+                          esi_no          = $esi_no,
+                          pan_no          = $pan_no,
+                          bank_name       = $bank_name,
+                          bank_account_no = $bank_account_no,
+                          status          = $status,
+                          updated_at      = NOW()
+                          $updated_clause
+                      WHERE id = $id AND company_id = $company_id AND is_deleted = 1";
+        }
+
+        mysqli_begin_transaction($sql);
+
+        if (!dbQ($sql, $query)) {
+            $duplicate = mysqli_errno($sql) == 1062;
+            mysqli_rollback($sql);
+            $code     = $duplicate ? 409 : 500;
+            $response = ['status' => 'error', 'message' => $duplicate ? 'Mobile number already exists' : 'Unable to save employee'];
+            break;
+        }
+
+        if ($type == 1) {
+            $id = mysqli_insert_id($sql);
+        }
+
+        $page_error = employeeSavePagePermissions($id, $company_id, $page_permissions, $page_actions);
+        if ($page_error != '') {
+            mysqli_rollback($sql);
+            $code     = 400;
+            $response = ['status' => 'error', 'message' => $page_error];
+            break;
+        }
+
+        mysqli_commit($sql);
+        $response = [
+            'status'  => 'success',
+            'message' => $type == 1 ? 'Employee created' : 'Employee updated',
+            'data'    => ['id' => $id],
+        ];
+        break;
+
+    // ── SELECT ALL ────────────────────────────────────────────────────────────
+    case 3:
+        $where = "e.is_deleted = 1";
+        if ($company_id > 0) { $where .= " AND e.company_id = $company_id"; }
+
+        $result = dbQ($sql, "SELECT e.id, e.company_id, e.role_id, r.name AS role_name, e.reporting_to, m.full_name AS reporting_manager_name,
+                                    e.is_owner, e.full_name, e.mobile, e.email, e.must_change_password, e.mobile_verified_at, e.photo,
+                                    e.gender, e.dob, e.address, e.work_location, e.designation, e.department, e.joining_date, e.leaving_date,
+                                    e.salary, e.pf_no, e.uan_no, e.esi_no, e.commission_pct, e.aadhaar_no, e.pan_no,
+                                    e.bank_name, e.bank_account_no, e.bank_ifsc, e.last_login_at, e.status,
+                                    e.created_by, e.updated_by, e.created_at, e.updated_at, e.is_deleted
+                             FROM tbl_employee e
+                             LEFT JOIN tbl_role r ON r.id = e.role_id
+                             LEFT JOIN tbl_employee m ON m.id = e.reporting_to
+                             WHERE $where
+                             ORDER BY e.full_name");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            $response = ['status' => 'success', 'data' => $rows, 'total' => count($rows)];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to fetch employees'];
+        }
+        break;
+
+    // ── DELETE (soft) ─────────────────────────────────────────────────────────
+    case 4:
+        if ($id <= 0)         { $code = 400; $response = ['status' => 'error', 'message' => 'Employee ID is required']; break; }
+        if ($company_id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'Company ID is required'];  break; }
+
+        $result = dbQ($sql, "UPDATE tbl_employee SET is_deleted = 2, updated_at = NOW() WHERE id = $id AND company_id = $company_id AND is_owner = 0 AND is_deleted = 1");
+
+        if (!$result) {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to delete employee'];
+        } elseif (mysqli_affected_rows($sql) == 0) {
+            $code     = 404;
+            $response = ['status' => 'error', 'message' => 'Employee not found or company owner cannot be deleted'];
+        } else {
+            $response = ['status' => 'success', 'message' => 'Employee soft deleted'];
+        }
+        break;
+
+    // ── COMPANY PAGES AND EMPLOYEE PAGES ──────────────────────────────────────
+    case 5:
+        if ($company_id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'Company ID is required']; break; }
+
+        $companyResult = dbQ($sql, "SELECT id FROM tbl_company WHERE id = $company_id AND status = 1 AND is_deleted = 1");
+        if (!$companyResult || mysqli_num_rows($companyResult) == 0) {
+            $code     = 403;
+            $response = ['status' => 'error', 'message' => 'Active company not found'];
+            break;
+        }
+
+        $result = dbQ($sql, "SELECT page_key, page_label FROM tbl_company_page_permission WHERE company_id = $company_id AND is_deleted = 1 ORDER BY id");
+        if (!$result) {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load company page permissions'];
+            break;
+        }
+
+        $company_pages = [];
+        while ($row = mysqli_fetch_assoc($result)) {
+            $company_pages[] = $row;
+        }
+
+        $employee_pages   = [];
+        $employee_actions = new stdClass();
+        if ($id > 0) {
+            $employee_actions = [];
+            $checkResult = dbQ($sql, "SELECT id FROM tbl_employee WHERE id = $id AND company_id = $company_id AND is_deleted = 1 LIMIT 1");
+            if (!$checkResult || mysqli_num_rows($checkResult) == 0) {
+                $code     = 404;
+                $response = ['status' => 'error', 'message' => 'Employee not found'];
+                break;
+            }
+
+            $result = dbQ($sql, "SELECT module, can_add, can_edit, can_delete FROM tbl_employee_permission WHERE employee_id = $id AND can_view = 1 AND module LIKE '/%' ORDER BY module");
+            if ($result) {
+                while ($row = mysqli_fetch_assoc($result)) {
+                    $employee_pages[] = $row['module'];
+                    $employee_actions[$row['module']] = [
+                        'add'    => (int)$row['can_add'] === 1,
+                        'edit'   => (int)$row['can_edit'] === 1,
+                        'delete' => (int)$row['can_delete'] === 1,
+                    ];
+                }
+            }
+        }
+
+        $response = ['status' => 'success', 'data' => ['company_pages' => $company_pages, 'employee_pages' => $employee_pages, 'employee_actions' => (object)$employee_actions]];
+        break;
+
+    // ── ROLE LIST ─────────────────────────────────────────────────────────────
+    case 6:
+        if ($company_id <= 0) { $code = 400; $response = ['status' => 'error', 'message' => 'Company ID is required']; break; }
+
+        $result = dbQ($sql, "SELECT id, name, level
+                             FROM tbl_role
+                             WHERE (company_id = $company_id OR company_id IS NULL) AND status = 1 AND is_deleted IN (0, 1)
+                             ORDER BY level, name");
+
+        if ($result) {
+            $rows = [];
+            while ($row = mysqli_fetch_assoc($result)) {
+                $rows[] = $row;
+            }
+            $response = ['status' => 'success', 'data' => $rows];
+        } else {
+            $code     = 500;
+            $response = ['status' => 'error', 'message' => 'Unable to load employee roles'];
+        }
+        break;
+
+    default:
+        $code     = 400;
+        $response = ['status' => 'error', 'message' => 'Invalid request type'];
+        logError('employee', "Invalid request type: $type");
+}
+
+sendResponse('employee', $response, $code);
 ?>
-
-
